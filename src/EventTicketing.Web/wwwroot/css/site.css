@@ -1,0 +1,28 @@
+body {
+    background-color: #f7f7f9;
+}
+
+.event-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Category colours, used by badges everywhere */
+.category-concert {
+    background-color: #6f42c1;
+    color: #fff;
+}
+
+.category-workshop {
+    background-color: #198754;
+    color: #fff;
+}
+
+.category-comedy {
+    background-color: #fd7e14;
+    color: #fff;
+}

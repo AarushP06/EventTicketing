@@ -1,0 +1,22 @@
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="d-flex align-items-center gap-3">
+        <span class="navbar-text text-light small">
+            @User.Identity.Name
+            @if (User.IsInRole(Roles.Admin))
+            {
+                <span class="badge text-bg-warning ms-1">Admin</span>
+            }
+        </span>
+        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Events", new { area = "" })" method="post">
+            <button type="submit" class="btn btn-outline-light btn-sm">Sign out</button>
+        </form>
+    </div>
+}
+else
+{
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-light btn-sm" asp-area="Identity" asp-page="/Account/Login">Sign in</a>
+        <a class="btn btn-light btn-sm" asp-area="Identity" asp-page="/Account/Register">Register</a>
+    </div>
+}

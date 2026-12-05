@@ -1,0 +1,66 @@
+@model EventDetailsViewModel
+@{
+    var ev = Model.Event;
+    ViewData["Title"] = ev.Title;
+}
+
+<a asp-action="Index" class="small text-decoration-none">&larr; All events</a>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <span class="badge category-@ev.Category.ToString().ToLower() mb-2">@ev.Category</span>
+        <h1 class="h2">@ev.Title</h1>
+        <p class="lead">@ev.Description</p>
+
+        <dl class="row mt-4">
+            <dt class="col-sm-3">When</dt>
+            <dd class="col-sm-9">
+                @ev.StartTime.ToString("dddd, MMMM d, yyyy")<br />
+                @ev.StartTime.ToString("h:mm tt") – @ev.EndTime.ToString("h:mm tt")
+            </dd>
+            <dt class="col-sm-3">Where</dt>
+            <dd class="col-sm-9">@ev.Venue</dd>
+            <dt class="col-sm-3">Tickets</dt>
+            <dd class="col-sm-9"><partial name="_Availability" model="ev" /></dd>
+        </dl>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Reserve tickets</h2>
+
+                @if (ev.TicketsRemaining == 0)
+                {
+                    <p class="text-muted mb-3">This event is sold out.</p>
+                    <button class="btn btn-secondary w-100" disabled>Sold out</button>
+                }
+                else if (Model.AlreadyBooked)
+                {
+                    <p class="text-muted mb-3">You already have a booking for this event.</p>
+                    <a class="btn btn-outline-primary w-100" asp-controller="Reservations" asp-action="Mine">View my bookings</a>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <p class="text-muted mb-3">Sign in to reserve tickets.</p>
+                    <a class="btn btn-primary w-100" asp-area="Identity" asp-page="/Account/Login"
+                       asp-route-returnUrl="@Url.Action("Details", new { id = ev.Id })">Sign in to reserve</a>
+                }
+                else
+                {
+                    <form asp-controller="Reservations" asp-action="Create" method="post">
+                        <input type="hidden" name="eventId" value="@ev.Id" />
+                        <label for="quantity" class="form-label">Number of tickets</label>
+                        <select id="quantity" name="quantity" class="form-select mb-3">
+                            @for (var i = 1; i <= Model.MaxQuantity; i++)
+                            {
+                                <option value="@i">@i</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary w-100">Reserve</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

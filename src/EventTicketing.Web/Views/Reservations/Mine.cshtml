@@ -1,0 +1,37 @@
+@model IReadOnlyList<ReservationDto>
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<h1 class="h2 mb-4">My bookings</h1>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center py-5">
+        <p class="text-muted">You haven't reserved anything yet.</p>
+        <a class="btn btn-primary" asp-controller="Events" asp-action="Index">Browse events</a>
+    </div>
+}
+else
+{
+    <div class="list-group shadow-sm">
+        @foreach (var r in Model)
+        {
+            var past = r.EndTime < DateTime.Now;
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(past ? "text-muted" : "")"
+               asp-controller="Events" asp-action="Details" asp-route-id="@r.EventId">
+                <div>
+                    <div class="fw-semibold">@r.EventTitle</div>
+                    <div class="small">@r.StartTime.ToString("ddd MMM d · h:mm tt") · @r.Venue</div>
+                </div>
+                <div class="text-end">
+                    <span class="badge text-bg-primary">@r.Quantity @(r.Quantity == 1 ? "ticket" : "tickets")</span>
+                    @if (past)
+                    {
+                        <div class="small">Past</div>
+                    }
+                </div>
+            </a>
+        }
+    </div>
+}

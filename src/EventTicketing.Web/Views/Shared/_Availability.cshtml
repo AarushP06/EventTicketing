@@ -1,0 +1,14 @@
+@model EventDto
+
+@if (Model.TicketsRemaining == 0)
+{
+    <span class="badge text-bg-danger">Sold out</span>
+}
+else if (Model.TicketsRemaining <= 5)
+{
+    <span class="badge text-bg-warning">Only @Model.TicketsRemaining left</span>
+}
+else
+{
+    <span class="badge text-bg-light border">@Model.TicketsRemaining left</span>
+}

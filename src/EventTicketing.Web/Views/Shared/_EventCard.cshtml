@@ -1,0 +1,14 @@
+@model EventDto
+
+<div class="card h-100 shadow-sm event-card">
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge category-@Model.Category.ToString().ToLower()">@Model.Category</span>
+            <partial name="_Availability" model="Model" />
+        </div>
+        <h2 class="h5 card-title">@Model.Title</h2>
+        <p class="text-muted small mb-1">@Model.StartTime.ToString("ddd MMM d · h:mm tt")</p>
+        <p class="text-muted small">@Model.Venue</p>
+        <a class="btn btn-primary mt-auto stretched-link" asp-controller="Events" asp-action="Details" asp-route-id="@Model.Id">View event</a>
+    </div>
+</div>

@@ -1,0 +1,64 @@
+@model AdminReservationsViewModel
+@{
+    ViewData["Title"] = "Reservations";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h2 mb-0">Reservations</h1>
+
+    <form method="get" asp-action="Index" class="d-flex gap-2">
+        <select name="eventId" class="form-select" onchange="this.form.submit()" aria-label="Filter by event">
+            <option value="">All events</option>
+            @foreach (var ev in Model.Events)
+            {
+                if (Model.SelectedEventId == ev.Id)
+                {
+                    <option value="@ev.Id" selected>@ev.Title</option>
+                }
+                else
+                {
+                    <option value="@ev.Id">@ev.Title</option>
+                }
+            }
+        </select>
+        <noscript><button class="btn btn-outline-secondary">Filter</button></noscript>
+    </form>
+</div>
+
+@if (Model.Reservations.Count == 0)
+{
+    <p class="text-muted">No reservations yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Member</th>
+                <th>Event</th>
+                <th>Event starts</th>
+                <th class="text-end">Tickets</th>
+                <th>Booked at</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Reservations)
+            {
+                <tr>
+                    <td>@r.Id</td>
+                    <td>@r.MemberEmail</td>
+                    <td>@r.EventTitle</td>
+                    <td>@r.StartTime.ToString("MMM d, h:mm tt")</td>
+                    <td class="text-end">@r.Quantity</td>
+                    <td class="small text-muted">@r.CreatedAt.ToString("MMM d, h:mm tt")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted small">
+        @Model.Reservations.Count reservation(s), @Model.Reservations.Sum(r => r.Quantity) ticket(s).
+    </p>
+}

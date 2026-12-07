@@ -7,7 +7,9 @@ EventTicketing.sln
 src/
   EventTicketing.Shared/   API contract (DTOs) used by both the MVC app and the WebAPI
   EventTicketing.Web/      MVC frontend + ASP.NET Identity sign-in
-  EventTicketing.Api/      (Ryan — to be added)
+  EventTicketing.Api/      WebAPI: events, reservations, booking rules (EF Core + SQL Server)
+tests/
+  EventTicketing.Api.Tests/  xUnit integration tests for the API (in-memory host + SQLite)
 ```
 
 ## Running the frontend locally (Mac)
@@ -44,6 +46,56 @@ src/
 (sold out, not enough tickets, overlapping bookings). Data resets on restart.
 
 When the WebAPI is running, set `UseFakeApi` to `false` and point `Api:BaseUrl` at it.
+
+## Running the API locally
+
+1. Use the same SQL Server container as above. The API keeps its data in a separate database,
+   `EventTicketing_Events` (connection string `EventsConnection` in
+   `src/EventTicketing.Api/appsettings.Development.json`).
+2. Run `EventTicketing.Api` (`dotnet run --project src/EventTicketing.Api`). It listens on
+   `https://localhost:7201`, applies its EF migrations and inserts 9 sample events (3 per category)
+   if the Events table is empty.
+3. In `src/EventTicketing.Web/appsettings.Development.json` set `Api:UseFakeApi` to `false`.
+   The dev `Jwt:SigningKey` is already the same in both apps.
+
+Useful URLs: `GET /health` (database health check, for Azure), `GET /openapi/v1.json` (Development only).
+
+API settings (App Service configuration / Key Vault in Azure):
+
+| Setting | Notes |
+|---------|-------|
+| `ConnectionStrings__EventsConnection` | Azure SQL connection string |
+| `Jwt__SigningKey` | Same secret as the MVC app, ≥ 32 chars |
+| `Jwt__Issuer`, `Jwt__Audience` | Defaults `EventTicketing.Web` / `EventTicketing.Api` |
+| `Database__ApplyMigrationsOnStartup` | Default `true` |
+| `Database__SeedSampleData` | Default `true`; only seeds an empty table |
+
+New migration: `cd src/EventTicketing.Api && dotnet ef migrations add <Name> -o Data/Migrations`.
+
+### How booking is kept consistent
+
+`BookingService.ReserveAsync` runs in one transaction:
+
+1. Quantity must be 1–4 (`400 VALIDATION`), event must exist (`404 NOT_FOUND`).
+2. Takes a per-member SQL Server app lock, then rejects if the member has a reservation whose
+   event overlaps this one (`409 BOOKING_CONFLICT`; back-to-back events are fine).
+3. Claims tickets with a single conditional statement:
+   `UPDATE Events SET TicketsRemaining -= @q WHERE Id = @id AND TicketsRemaining >= @q`.
+   If no row changed, someone else got the tickets first (`409 SOLD_OUT` / `NOT_ENOUGH_TICKETS`).
+4. Inserts the reservation and commits.
+
+Admin edits use the same idea: one `UPDATE` keeps the reserved count and refuses a total below it.
+Database check constraints back this up (`0 <= TicketsRemaining <= TotalTickets`, quantity 1–4).
+
+### Tests
+
+`dotnet test` runs 34 integration tests against the real API pipeline (JWT auth, controllers,
+EF Core) using a throwaway SQLite file per test, including concurrent-booking tests for the last
+tickets and for a member double-submitting.
+
+Signed-in users without a role can still book (member endpoints only need a valid token), because
+accounts created through the Register page don't get the `Member` role. Admin endpoints require
+the `Admin` role.
 
 ## Pages
 

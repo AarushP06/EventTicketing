@@ -7,7 +7,7 @@ namespace EventTicketing.Api.Controllers;
 
 [Route("api/reservations")]
 [Authorize]
-public class ReservationsController(BookingService bookings) : ApiControllerBase
+public class ReservationsController(BookingService bookings, ILogger<ReservationsController> logger) : ApiControllerBase
 {
     /// <summary>Reserve tickets for the signed-in member.</summary>
     [HttpPost]
@@ -20,7 +20,13 @@ public class ReservationsController(BookingService bookings) : ApiControllerBase
         if (string.IsNullOrEmpty(MemberId)) return Unauthorized();
 
         var result = await bookings.ReserveAsync(MemberId, MemberEmail, request);
-        if (!result.Succeeded) return Failure(result);
+        if (!result.Succeeded)
+        {
+            logger.LogWarning("ReservationRejected EventId={EventId} Code={Code}", request.EventId, result.Error!.Code);
+            return Failure(result);
+        }
+        logger.LogInformation("ReservationCreated ReservationId={ReservationId} EventId={EventId} Quantity={Quantity}",
+            result.Value!.Id, request.EventId, request.Quantity);
         return Created($"/api/reservations/{result.Value!.Id}", result.Value);
     }
 

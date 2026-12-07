@@ -1,4 +1,5 @@
 using System.Text;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using System.Text.Json.Serialization;
 using EventTicketing.Api.Data;
 using EventTicketing.Api.Services;
@@ -8,6 +9,11 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+
+// Application Insights is enabled only when a connection is supplied by the host.
+var telemetryConnection = config["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+if (!string.IsNullOrWhiteSpace(telemetryConnection))
+    builder.Services.AddOpenTelemetry().UseAzureMonitor(o => o.ConnectionString = telemetryConnection);
 
 // ---------- Database (events + reservations) ----------
 var provider = config["Database:Provider"] ?? "SqlServer";

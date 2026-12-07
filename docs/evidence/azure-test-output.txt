@@ -1,0 +1,17 @@
+PASS | API database health
+PASS | MVC database health
+PASS | Real API returns persisted events
+PASS | Public event page loads
+PASS | Anonymous API booking is rejected
+PASS | Missing event produces a documented error
+PASS | Member token cannot create an event
+PASS | Admin MVC page is accessible
+PASS | Member is denied the admin MVC page
+PASS | Admin MVC creates through the real API
+PASS | Admin MVC edit is persisted by the API
+PASS | Concurrent last-ticket claims have exactly one winner
+PASS | Concurrent booking leaves zero tickets
+PASS | Admin can view all reservations
+PASS | Overlap rejection is shown in the MVC page
+PASS | Rejected overlap does not consume tickets
+Result: 16/16 checks passed.

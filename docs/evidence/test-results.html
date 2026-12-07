@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>EventTicketing - Saved verification output</title>
+<style>body{font:17px Arial;margin:35px;max-width:1500px;color:#20252b}h1{font-size:28px}h2{font-size:21px;margin:25px 0 12px}pre{font:16px/1.42 Consolas,monospace;background:#f3f5f6;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere}p{color:#555}</style>
+<h1>EventTicketing deployment verification</h1><p>Saved command output from 7 December 2026. Source text files and JSON results accompany this page.</p><h2>Azure MVC / API / SQL checks</h2><pre>PASS | API database health
+PASS | MVC database health
+PASS | Real API returns persisted events
+PASS | Public event page loads
+PASS | Anonymous API booking is rejected
+PASS | Missing event produces a documented error
+PASS | Member token cannot create an event
+PASS | Admin MVC page is accessible
+PASS | Member is denied the admin MVC page
+PASS | Admin MVC creates through the real API
+PASS | Admin MVC edit is persisted by the API
+PASS | Concurrent last-ticket claims have exactly one winner
+PASS | Concurrent booking leaves zero tickets
+PASS | Admin can view all reservations
+PASS | Overlap rejection is shown in the MVC page
+PASS | Rejected overlap does not consume tickets
+Result: 16/16 checks passed.
+</pre><h2>Existing xUnit suite</h2><pre>Test run for C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Api.Tests\bin\Release\net10.0\EventTicketing.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\artifacts\tests\devops-final.trx
+Passed!  - Failed:     0, Passed:    34, Skipped:     0, Total:    34, Duration: 10 s - EventTicketing.Api.Tests.dll (net10.0)</pre>

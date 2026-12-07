@@ -1,0 +1,68 @@
+name: eventticketing
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Run scripts/Initialize-Local.ps1 first}
+    ports:
+      - "127.0.0.1:${SQL_PORT:-14333}:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  api:
+    image: ${IMAGE_PREFIX:-eventticketing}/api:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: src/EventTicketing.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__EventsConnection: "Server=sql,1433;Database=EventTicketing_Events;User Id=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run scripts/Initialize-Local.ps1 first}
+      Database__ApplyMigrationsOnStartup: "true"
+      Database__SeedSampleData: "true"
+    ports:
+      - "127.0.0.1:${API_PORT:-5081}:8080"
+    depends_on:
+      sql:
+        condition: service_healthy
+
+  web:
+    image: ${IMAGE_PREFIX:-eventticketing}/web:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: src/EventTicketing.Web/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__IdentityConnection: "Server=sql,1433;Database=EventTicketing_Identity;User Id=sa;Password=${SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Api__BaseUrl: "http://api:8080/"
+      Api__UseFakeApi: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run scripts/Initialize-Local.ps1 first}
+      SeedUsers__AdminEmail: admin@eventticketing.test
+      SeedUsers__AdminPassword: ${DEMO_ADMIN_PASSWORD:?Run scripts/Initialize-Local.ps1 first}
+      SeedUsers__MemberEmail: member@eventticketing.test
+      SeedUsers__MemberPassword: ${DEMO_MEMBER_PASSWORD:?Run scripts/Initialize-Local.ps1 first}
+      DataProtection__KeysDirectory: /app/keys
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5080}:8080"
+    volumes:
+      - web-keys:/app/keys
+    depends_on:
+      sql:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  sql-data:
+  web-keys:

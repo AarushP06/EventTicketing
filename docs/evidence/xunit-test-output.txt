@@ -1,0 +1,8 @@
+  EventTicketing.Shared -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\src\EventTicketing.Shared\bin\Release\net10.0\EventTicketing.Shared.dll
+  EventTicketing.Api -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\src\EventTicketing.Api\bin\Release\net10.0\EventTicketing.Api.dll
+  EventTicketing.Api.Tests -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Api.Tests\bin\Release\net10.0\EventTicketing.Api.Tests.dll
+Test run for C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Api.Tests\bin\Release\net10.0\EventTicketing.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\artifacts\tests\devops-final.trx
+
+Passed!  - Failed:     0, Passed:    34, Skipped:     0, Total:    34, Duration: 10 s - EventTicketing.Api.Tests.dll (net10.0)

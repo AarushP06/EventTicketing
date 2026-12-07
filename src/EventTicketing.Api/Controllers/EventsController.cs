@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EventTicketing.Api.Controllers;
 
 [Route("api/events")]
-public class EventsController(EventService events) : ApiControllerBase
+public class EventsController(EventService events, ILogger<EventsController> logger) : ApiControllerBase
 {
     /// <summary>All events, optionally filtered by category, sorted by start time.</summary>
     [HttpGet]
@@ -29,6 +29,7 @@ public class EventsController(EventService events) : ApiControllerBase
     {
         var result = await events.CreateEventAsync(request);
         if (!result.Succeeded) return Failure(result);
+        logger.LogInformation("EventCreated EventId={EventId}", result.Value!.Id);
         return CreatedAtAction(nameof(Get), new { id = result.Value!.Id }, result.Value);
     }
 
@@ -40,6 +41,8 @@ public class EventsController(EventService events) : ApiControllerBase
     public async Task<ActionResult<EventDto>> Update(int id, EventUpsertRequest request)
     {
         var result = await events.UpdateEventAsync(id, request);
+        if (result.Succeeded)
+            logger.LogInformation("EventUpdated EventId={EventId}", id);
         return result.Succeeded ? result.Value! : Failure(result);
     }
 }

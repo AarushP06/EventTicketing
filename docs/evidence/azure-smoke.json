@@ -1,0 +1,72 @@
+{
+  "verifiedAtUtc": "2026-12-07T21:14:30.4594096+00:00",
+  "webUrl": "https://u54-2330241-mvc.azurewebsites.net",
+  "apiUrl": "https://u54-2330241-api.azurewebsites.net",
+  "checks": [
+    {
+      "Name": "API database health",
+      "Passed": true
+    },
+    {
+      "Name": "MVC database health",
+      "Passed": true
+    },
+    {
+      "Name": "Real API returns persisted events",
+      "Passed": true
+    },
+    {
+      "Name": "Public event page loads",
+      "Passed": true
+    },
+    {
+      "Name": "Anonymous API booking is rejected",
+      "Passed": true
+    },
+    {
+      "Name": "Missing event produces a documented error",
+      "Passed": true
+    },
+    {
+      "Name": "Member token cannot create an event",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC page is accessible",
+      "Passed": true
+    },
+    {
+      "Name": "Member is denied the admin MVC page",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC creates through the real API",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC edit is persisted by the API",
+      "Passed": true
+    },
+    {
+      "Name": "Concurrent last-ticket claims have exactly one winner",
+      "Passed": true
+    },
+    {
+      "Name": "Concurrent booking leaves zero tickets",
+      "Passed": true
+    },
+    {
+      "Name": "Admin can view all reservations",
+      "Passed": true
+    },
+    {
+      "Name": "Overlap rejection is shown in the MVC page",
+      "Passed": true
+    },
+    {
+      "Name": "Rejected overlap does not consume tickets",
+      "Passed": true
+    }
+  ],
+  "note": "Creates two clearly labelled verification events and one booking. No cancellation or deletion is attempted because those endpoints are not implemented."
+}

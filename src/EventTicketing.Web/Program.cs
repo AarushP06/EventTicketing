@@ -1,16 +1,31 @@
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using EventTicketing.Web.Data;
 using EventTicketing.Web.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var telemetryConnection = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+if (!string.IsNullOrWhiteSpace(telemetryConnection))
+    builder.Services.AddOpenTelemetry().UseAzureMonitor(o => o.ConnectionString = telemetryConnection);
+
+var keysDirectory = builder.Configuration["DataProtection:KeysDirectory"];
+if (!string.IsNullOrWhiteSpace(keysDirectory))
+{
+    Directory.CreateDirectory(keysDirectory);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("EventTicketing.Web")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
+}
 
 // ---------- Identity (sign-in lives in the MVC app) ----------
 var connectionString = builder.Configuration.GetConnectionString("IdentityConnection")
     ?? throw new InvalidOperationException("Connection string 'IdentityConnection' not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
 builder.Services
     .AddDefaultIdentity<IdentityUser>(options =>
@@ -54,6 +69,7 @@ else
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages(); // Identity's built-in login/register pages
+builder.Services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
 
 var app = builder.Build();
 
@@ -76,5 +92,6 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Events}/{action=Index}/{id?}");
 app.MapRazorPages();
+app.MapHealthChecks("/health");
 
 app.Run();

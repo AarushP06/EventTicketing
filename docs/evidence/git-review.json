@@ -1,0 +1,13 @@
+{
+  "checkedOn": "2026-12-07",
+  "repository": "AarushP06/EventTicketing",
+  "branch": "noah/devops-azure",
+  "pullRequest": "https://github.com/AarushP06/EventTicketing/pull/2",
+  "pullRequestDraft": true,
+  "commitAuthor": "Noah Bouffard",
+  "githubAccount": "Noah-tdf",
+  "mainProtected": false,
+  "accountCanPush": true,
+  "accountCanAdministerRepository": false,
+  "requiredOwnerAction": "Enable main branch protection."
+}

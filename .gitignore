@@ -6,3 +6,11 @@ obj/
 *.suo
 .DS_Store
 appsettings.*.local.json
+.env
+.env.*
+!.env.example
+TestResults/
+artifacts/
+*.bicep.parameters.json
+deployment-result.json
+infra/main.json

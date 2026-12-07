@@ -1,164 +1,118 @@
-# EventTicketing — 420-U54-LA
+# EventTicketing - 420-U54-LA
 
-Team: Aarush Patel (Frontend), Ryan Liautaud (Backend), Noah Bouffard (DevOps & Docs)
+Team: Aarush Patel (frontend), Ryan Liautaud (backend), Noah Bouffard (DevOps and documentation).
 
-```
-EventTicketing.sln
-src/
-  EventTicketing.Shared/   API contract (DTOs) used by both the MVC app and the WebAPI
-  EventTicketing.Web/      MVC frontend + ASP.NET Identity sign-in
-  EventTicketing.Api/      WebAPI: events, reservations, booking rules (EF Core + SQL Server)
-tests/
-  EventTicketing.Api.Tests/  xUnit integration tests for the API (in-memory host + SQLite)
-```
+MVC calls the separate WebAPI for event and reservation operations. The API uses EF Core and SQL Server. The current frontend keeps Identity in its own context, which conflicts with the final rubric's strict API-only database requirement. See [the team handoff](docs/team-handoff.md) for this and the remaining application features.
 
-## Running the frontend locally (Mac)
+## Local setup
 
-1. **Start SQL Server in Docker** (Identity tables live here). On Apple Silicon, turn on
-   *Use Rosetta for x86/amd64 emulation* in Docker Desktop settings first.
+Requirements: Docker Desktop with Linux containers, .NET 10 SDK, and PowerShell 7. From the repository root:
 
-   ```bash
-   docker run -d --name eventticketing-sql -e ACCEPT_EULA=Y \
-     -e MSSQL_SA_PASSWORD='DevOnly_Passw0rd!' -p 1433:1433 \
-     mcr.microsoft.com/mssql/server:2022-latest
-   ```
-
-2. **Create the Identity migration** (first time only):
-
-   ```bash
-   dotnet tool install --global dotnet-ef   # if you don't have it
-   cd src/EventTicketing.Web
-   dotnet ef migrations add InitialIdentity
-   ```
-
-3. **Run** `EventTicketing.Web` from Rider (or `dotnet run`). The app applies migrations and
-   creates two test accounts on startup:
-
-   | Role   | Email                        | Password     |
-   |--------|------------------------------|--------------|
-   | Admin  | admin@eventticketing.test    | Admin123!    |
-   | Member | member@eventticketing.test   | Member123!   |
-
-### Fake API vs real API
-
-`appsettings.Development.json` has `"Api": { "UseFakeApi": true }`. In that mode the MVC app uses
-`FakeEventApiClient`, an in-memory copy of the API with 9 seed events and the same booking rules
-(sold out, not enough tickets, overlapping bookings). Data resets on restart.
-
-When the WebAPI is running, set `UseFakeApi` to `false` and point `Api:BaseUrl` at it.
-
-## Running the API locally
-
-1. Use the same SQL Server container as above. The API keeps its data in a separate database,
-   `EventTicketing_Events` (connection string `EventsConnection` in
-   `src/EventTicketing.Api/appsettings.Development.json`).
-2. Run `EventTicketing.Api` (`dotnet run --project src/EventTicketing.Api`). It listens on
-   `https://localhost:7201`, applies its EF migrations and inserts 9 sample events (3 per category)
-   if the Events table is empty.
-3. In `src/EventTicketing.Web/appsettings.Development.json` set `Api:UseFakeApi` to `false`.
-   The dev `Jwt:SigningKey` is already the same in both apps.
-
-Useful URLs: `GET /health` (database health check, for Azure), `GET /openapi/v1.json` (Development only).
-
-API settings (App Service configuration / Key Vault in Azure):
-
-| Setting | Notes |
-|---------|-------|
-| `ConnectionStrings__EventsConnection` | Azure SQL connection string |
-| `Jwt__SigningKey` | Same secret as the MVC app, ≥ 32 chars |
-| `Jwt__Issuer`, `Jwt__Audience` | Defaults `EventTicketing.Web` / `EventTicketing.Api` |
-| `Database__ApplyMigrationsOnStartup` | Default `true` |
-| `Database__SeedSampleData` | Default `true`; only seeds an empty table |
-
-New migration: `cd src/EventTicketing.Api && dotnet ef migrations add <Name> -o Data/Migrations`.
-
-### How booking is kept consistent
-
-`BookingService.ReserveAsync` runs in one transaction:
-
-1. Quantity must be 1–4 (`400 VALIDATION`), event must exist (`404 NOT_FOUND`).
-2. Takes a per-member SQL Server app lock, then rejects if the member has a reservation whose
-   event overlaps this one (`409 BOOKING_CONFLICT`; back-to-back events are fine).
-3. Claims tickets with a single conditional statement:
-   `UPDATE Events SET TicketsRemaining -= @q WHERE Id = @id AND TicketsRemaining >= @q`.
-   If no row changed, someone else got the tickets first (`409 SOLD_OUT` / `NOT_ENOUGH_TICKETS`).
-4. Inserts the reservation and commits.
-
-Admin edits use the same idea: one `UPDATE` keeps the reserved count and refuses a total below it.
-Database check constraints back this up (`0 <= TicketsRemaining <= TotalTickets`, quantity 1–4).
-
-### Tests
-
-`dotnet test` runs 34 integration tests against the real API pipeline (JWT auth, controllers,
-EF Core) using a throwaway SQLite file per test, including concurrent-booking tests for the last
-tickets and for a member double-submitting.
-
-Signed-in users without a role can still book (member endpoints only need a valid token), because
-accounts created through the Register page don't get the `Member` role. Admin endpoints require
-the `Admin` role.
-
-## Pages
-
-| Who    | Page                     | URL                          |
-|--------|--------------------------|------------------------------|
-| Anyone | Event list + category filter | `/Events`               |
-| Anyone | Event details            | `/Events/Details/{id}`       |
-| Member | Reserve (POST)           | `/Reservations/Create`       |
-| Member | My bookings              | `/Reservations/Mine`         |
-| Admin  | Manage events            | `/Admin/Events`              |
-| Admin  | Create / edit event      | `/Admin/Events/Create`, `/Admin/Events/Edit/{id}` |
-| Admin  | All reservations         | `/Admin/Reservations`        |
-| Anyone | Sign in / Register       | `/Identity/Account/Login`, `/Identity/Account/Register` |
-
-## API contract the frontend expects (for Ryan)
-
-All bodies are JSON (camelCase, enums as strings: `"Concert"`, `"Workshop"`, `"Comedy"`).
-Types are in `EventTicketing.Shared/Contracts.cs` — reference that project from the API.
-
-| Method | Route                        | Auth   | Body → Response |
-|--------|------------------------------|--------|-----------------|
-| GET    | `/api/events?category=`      | none   | → `EventDto[]` (sorted by start time) |
-| GET    | `/api/events/{id}`           | none   | → `EventDto` or 404 |
-| POST   | `/api/events`                | Admin  | `EventUpsertRequest` → 201 `EventDto` |
-| PUT    | `/api/events/{id}`           | Admin  | `EventUpsertRequest` → 200 `EventDto` |
-| POST   | `/api/reservations`          | Member | `CreateReservationRequest` → 201 `ReservationDto` |
-| GET    | `/api/reservations/mine`     | Member | → `ReservationDto[]` |
-| GET    | `/api/reservations`          | Admin  | → `ReservationDto[]` |
-
-Rejections should return 400/404/409 with an `ApiError` body, e.g.
-`409 { "code": "SOLD_OUT", "message": "Sorry, this event is sold out." }`.
-Codes are in `ApiErrorCodes`. The MVC app shows `message` to the user as-is.
-
-Booking rules (same as the fake): quantity 1–4; reject if not enough tickets; reject if the
-member already has a reservation whose time overlaps (including the same event); the
-availability check and decrement must be atomic. An admin can't lower total tickets below
-what's already reserved.
-
-### JWT
-
-The MVC app signs a JWT (HS256) for the signed-in user and sends it as `Authorization: Bearer`.
-Claims: `sub` (Identity user id), `email`, `role` (one per role). Config shared by both apps:
-`Jwt:Issuer` = `EventTicketing.Web`, `Jwt:Audience` = `EventTicketing.Api`, `Jwt:SigningKey`
-(≥ 32 chars; user secrets locally, Key Vault in Azure).
-
-API side:
-
-```csharp
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o =>
-    {
-        o.MapInboundClaims = false;
-        o.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SigningKey"]!)),
-            NameClaimType = "sub",
-            RoleClaimType = "role"
-        };
-    });
+```powershell
+pwsh ./scripts/Initialize-Local.ps1
+docker compose up --build -d
 ```
 
-Then `[Authorize]` / `[Authorize(Roles = "Admin")]` work as usual, and the member id is
-`User.FindFirst("sub")!.Value`.
+The initializer generates an ignored `.env` with random database, JWT, and demo passwords. It preserves an existing file. Do not replace the SQL password while reusing a volume initialized with a different password.
+
+| Service | Address |
+|---|---|
+| MVC | http://localhost:5080 |
+| API | http://localhost:5081/api/events |
+| Health | http://localhost:5080/health and http://localhost:5081/health |
+| SQL Server for local tools | `localhost,14333` |
+
+The containers use the real API. SQL must become healthy before either app starts. SQL data and MVC cookie-protection keys persist in named volumes.
+
+Demo emails: `admin@eventticketing.test` and `member@eventticketing.test`. Their local passwords are `DEMO_ADMIN_PASSWORD` and `DEMO_MEMBER_PASSWORD` in `.env`. SQL uses `sa` and `SQL_PASSWORD` locally. Do not commit or submit generated credentials.
+
+```powershell
+docker compose ps
+docker compose logs --tail 80 api web
+dotnet test EventTicketing.sln -c Release
+pwsh ./scripts/Test-Deployment.ps1
+docker compose down
+```
+
+`down` keeps the volumes. Only use `docker compose down -v` when intentionally erasing the local databases and cookie keys.
+
+The existing 34 xUnit tests exercise the API against temporary SQLite databases. The separate deployment check exercises MVC/API/SQL Server, including sign-in, JWT integration, access restrictions, admin create/edit, last-ticket concurrency, and overlap rejection. It creates two labelled verification events and one booking; they remain because cancellation/deletion is not yet implemented. Results go under ignored `artifacts/smoke/`.
+
+## Azure deployment
+
+Sign in with Azure CLI and select the intended subscription:
+
+```powershell
+az login
+az account set --subscription <subscription-id>
+pwsh ./scripts/Deploy-Azure.ps1 -ImageTag <unique-release-tag>
+```
+
+The script builds and pushes both images, validates/applies `infra/main.bicep`, configures managed identities, permits the apps' SQL outbound addresses, restarts both apps, and checks health. First deployment generates secrets; redeployment reuses the vault secrets. Temporary secure parameters are removed in `finally`.
+
+| Resource | Default name |
+|---|---|
+| Resource group | `rg-u54-2330241` |
+| MVC / API App Service | `u54-2330241-mvc` / `u54-2330241-api` |
+| Linux hosting plan | `u54-2330241-plan` |
+| Container registry | `u542330241acr` |
+| SQL server / database | `u54-2330241-sql` / `u54-2330241-db` |
+| Key Vault | `u54-2330241-kv` |
+| Application Insights | `u54-2330241-insights` |
+| Log Analytics workspace | `u54-2330241-logs` |
+
+`-Location` selects the data/monitoring region (Canada Central). `-AppLocation` selects hosting (West US), because this subscription rejected B1 quota in Canada Central. Actual regions, image tag, and URLs are written to ignored `deployment-result.json`.
+
+Sizing is one B1 plan shared by both apps, Basic ACR, and Basic Azure SQL, with a small log-ingestion cap. Resources consume student credit while provisioned. Review usage and arrange removal after grading; stopping an app does not remove its hosting-plan charges.
+
+Cloud demo passwords can be read by a permitted signed-in user:
+
+```powershell
+pwsh ./scripts/Read-DemoCredentials.ps1
+pwsh ./scripts/Test-Deployment.ps1 -WebUrl <mvc-url> -ApiUrl <api-url> -VaultName u54-2330241-kv -ResultsFile artifacts/smoke/azure.json
+```
+
+Do not screenshot the credential helper's output. The test helper loads secrets without printing them and clears its temporary environment afterward.
+
+## Structure and API
+
+| Folder | Purpose |
+|---|---|
+| `src/EventTicketing.Web` | MVC, Identity, cookie authentication, API client and JWT creation |
+| `src/EventTicketing.Api` | REST endpoints, EF context, booking rules and migrations |
+| `src/EventTicketing.Shared` | DTOs, categories and error contract |
+| `tests/EventTicketing.Api.Tests` | Existing xUnit integration tests |
+| `tools/EventTicketing.SmokeTests` | Checks against a running deployment |
+| `infra`, `scripts`, `docs` | Azure template, operational commands and documentation |
+
+JSON uses camelCase and categories such as `"Concert"`. MVC signs short-lived HS256 tokens with `sub`, `email`, and `role`; its bearer handler attaches them to API calls. Issuer, audience, and signing key must agree in both apps.
+
+| Method | Route | Access | Response |
+|---|---|---|---|
+| GET | `/api/events?category=` | Public | Event list |
+| GET | `/api/events/{id}` | Public | Event or 404 |
+| POST | `/api/events` | Admin | 201 event or 400 |
+| PUT | `/api/events/{id}` | Admin | Updated event, 400 or 404 |
+| POST | `/api/reservations` | Signed-in user | 201 reservation, 400, 404 or 409 |
+| GET | `/api/reservations/mine` | Signed-in user | Own reservations |
+| GET | `/api/reservations` | Admin | All reservations |
+
+Rejections return an `ApiError`, for example `409 { "code": "BOOKING_CONFLICT", "message": "This overlaps with your booking for another event." }`.
+
+Booking uses a transaction, a per-member SQL application lock, and a conditional ticket update. Admin edits cannot lower capacity below the reserved count. Replacing this with an unprotected read/check/write would break concurrency protection.
+
+## Monitoring and secrets
+
+`APPLICATIONINSIGHTS_CONNECTION_STRING` enables telemetry in both images. `OTEL_SERVICE_NAME` distinguishes MVC/API. API operation logs include `EventCreated`, `EventUpdated`, `ReservationCreated`, and `ReservationRejected`, without passwords, tokens, or member emails.
+
+Azure settings reference Key Vault for SQL connections, JWT signing material, and demo passwords. App identities have `AcrPull` and `Key Vault Secrets User`; registry admin login is disabled. The SQL firewall uses reported app outbound IPs and the deployment client's IP.
+
+Historical commits contain development-only sample credentials. Current development settings have been cleared, fresh generated values are used for deployment, and shared history has not been rewritten. Never reuse a historical sample as a real credential.
+
+See [deployment and troubleshooting](docs/deployment.md) and [the remaining team requirements](docs/team-handoff.md).
+
+Noah's [report contribution](docs/noah-devops-report.md), [PDF](docs/Noah-Bouffard-DevOps-Contribution.pdf), [demo notes](docs/noah-demo-notes.md), and [release evidence](docs/evidence/) are included for the team handoff. The current Azure release is `noah-20261207-1`; its local and cloud deployment checks both passed 16/16, and the existing xUnit suite passed 34/34 on December 7, 2026.
+
+## AI disclosure
+
+ChatGPT (Codex) assisted Noah with Docker/Azure files, monitoring and deployment integration, verification scripts, and report preparation. The existing frontend, API business rules, and 34 xUnit tests were provided by the team and were not rewritten for this DevOps work. Team members must review the report and be able to explain the system during the project defense.

@@ -1,0 +1,15 @@
+**/bin
+**/obj
+**/.git
+**/.vs
+**/.idea
+**/TestResults
+.env
+.env.*
+!.env.example
+artifacts
+docs
+tests
+*.user
+*.suo
+deployment-result.json

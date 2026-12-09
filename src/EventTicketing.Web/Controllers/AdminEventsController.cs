@@ -67,4 +67,15 @@ public class AdminEventsController(IEventApiClient api) : Controller
         TempData["Success"] = $"Saved \"{result.Value!.Title}\".";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost("Delete/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await api.DeleteEventAsync(id);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "Event deleted."
+            : result.Error!.Message;
+        return RedirectToAction(nameof(Index));
+    }
 }

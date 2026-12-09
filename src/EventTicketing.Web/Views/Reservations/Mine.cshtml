@@ -18,20 +18,27 @@ else
         @foreach (var r in Model)
         {
             var past = r.EndTime < DateTime.Now;
-            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(past ? "text-muted" : "")"
-               asp-controller="Events" asp-action="Details" asp-route-id="@r.EventId">
+            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 @(past ? "text-muted" : "")">
                 <div>
-                    <div class="fw-semibold">@r.EventTitle</div>
+                    <a class="fw-semibold" asp-controller="Events" asp-action="Details" asp-route-id="@r.EventId">@r.EventTitle</a>
                     <div class="small">@r.StartTime.ToString("ddd MMM d · h:mm tt") · @r.Venue</div>
                 </div>
-                <div class="text-end">
+                <div class="d-flex align-items-center gap-2">
+                    <partial name="_ReservationStatus" model="r.Status" />
                     <span class="badge text-bg-primary">@r.Quantity @(r.Quantity == 1 ? "ticket" : "tickets")</span>
                     @if (past)
                     {
-                        <div class="small">Past</div>
+                        <span class="small">Past</span>
+                    }
+                    @if (r.Status is ReservationStatus.Pending or ReservationStatus.Approved)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@r.Id" method="post"
+                              onsubmit="return confirm('Cancel this booking?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
                     }
                 </div>
-            </a>
+            </div>
         }
     </div>
 }

@@ -38,6 +38,10 @@
                 <td class="text-end text-nowrap">
                     <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@ev.Id">Edit</a>
                     <a class="btn btn-sm btn-outline-secondary" asp-controller="AdminReservations" asp-action="Index" asp-route-eventId="@ev.Id">Reservations</a>
+                    <form asp-action="Delete" asp-route-id="@ev.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Delete this event?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
                 </td>
             </tr>
         }

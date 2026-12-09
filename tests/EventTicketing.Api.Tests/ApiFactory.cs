@@ -25,8 +25,13 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"et-api-test-{Guid.NewGuid():N}.db");
     private readonly bool _seed;
+    private readonly int? _cancellationNoticeHours;
 
-    public ApiFactory(bool seedSampleData = false) => _seed = seedSampleData;
+    public ApiFactory(bool seedSampleData = false, int? cancellationNoticeHours = null)
+    {
+        _seed = seedSampleData;
+        _cancellationNoticeHours = cancellationNoticeHours;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -37,6 +42,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        if (_cancellationNoticeHours is { } hours)
+            builder.UseSetting("Booking:CancellationNoticeHours", hours.ToString());
     }
 
     public HttpClient Anonymous() => CreateClient();
@@ -75,7 +82,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Inserts an event directly into the database and returns its id.</summary>
     public async Task<int> AddEventAsync(string title = "Test Event", DateTime? start = null,
         double hours = 2, int total = 10, int? remaining = null,
-        EventCategory category = EventCategory.Concert)
+        EventCategory category = EventCategory.Concert, string venue = "Test Venue")
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<EventTicketingDbContext>();
@@ -84,7 +91,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             Title = title,
             Category = category,
-            Venue = "Test Venue",
+            Venue = venue,
             StartTime = startTime,
             EndTime = startTime.AddHours(hours),
             TotalTickets = total,

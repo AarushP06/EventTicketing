@@ -36,7 +36,7 @@ docker compose down
 
 `down` keeps the volumes. Only use `docker compose down -v` when intentionally erasing the local databases and cookie keys.
 
-The existing 34 xUnit tests exercise the API against temporary SQLite databases. The separate deployment check exercises MVC/API/SQL Server, including sign-in, JWT integration, access restrictions, admin create/edit, last-ticket concurrency, and overlap rejection. It creates two labelled verification events and one booking; they remain because cancellation/deletion is not yet implemented. Results go under ignored `artifacts/smoke/`.
+The xUnit suite exercises the API against temporary SQLite databases. The separate deployment check exercises MVC/API/SQL Server, including sign-in, JWT integration, access restrictions, admin create/edit, last-ticket concurrency, and overlap rejection. It creates two labelled verification events and one booking; they remain because the deployment check does not clean them up. Results go under ignored `artifacts/smoke/`.
 
 ## Azure deployment
 
@@ -82,6 +82,7 @@ Do not screenshot the credential helper's output. The test helper loads secrets 
 | `src/EventTicketing.Api` | REST endpoints, EF context, booking rules and migrations |
 | `src/EventTicketing.Shared` | DTOs, categories and error contract |
 | `tests/EventTicketing.Api.Tests` | Existing xUnit integration tests |
+| `tests/EventTicketing.Web.Tests` | Fake-store and real HTTP-client tests |
 | `tools/EventTicketing.SmokeTests` | Checks against a running deployment |
 | `infra`, `scripts`, `docs` | Azure template, operational commands and documentation |
 
@@ -102,6 +103,8 @@ JSON uses camelCase and categories such as `"Concert"`. MVC signs short-lived HS
 | POST | `/api/reservations/{id}/cancel` | Owner | Updated reservation, 403, 404 or 409; releases tickets |
 
 Rejections return an `ApiError`, for example `409 { "code": "BOOKING_CONFLICT", "message": "This overlaps with your booking for another event." }`.
+
+The MVC event calendar is at `/Events/Calendar` with month and week views.
 
 Booking uses a transaction, a per-member SQL application lock, and a conditional ticket update. Admin edits cannot lower capacity below the reserved count. Pending and Approved reservations hold tickets and block overlapping bookings. Rejected and Cancelled reservations release tickets. Cancellation requires the configured `Booking:CancellationNoticeHours` (24 by default) before the event starts. Replacing ticket updates with an unprotected read/check/write would break concurrency protection.
 

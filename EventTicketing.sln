@@ -15,6 +15,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventTicketing.Api.Tests", "tests\EventTicketing.Api.Tests\EventTicketing.Api.Tests.csproj", "{3CAA846A-4B28-4678-876B-42637A93785E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventTicketing.Web.Tests", "tests\EventTicketing.Web.Tests\EventTicketing.Web.Tests.csproj", "{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -73,6 +75,18 @@ Global
 		{3CAA846A-4B28-4678-876B-42637A93785E}.Release|x64.Build.0 = Release|Any CPU
 		{3CAA846A-4B28-4678-876B-42637A93785E}.Release|x86.ActiveCfg = Release|Any CPU
 		{3CAA846A-4B28-4678-876B-42637A93785E}.Release|x86.Build.0 = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|x64.Build.0 = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Debug|x86.Build.0 = Debug|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|x64.ActiveCfg = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|x64.Build.0 = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|x86.ActiveCfg = Release|Any CPU
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -80,5 +94,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{D2879130-8F33-4332-A6D5-905448911BE6} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{3CAA846A-4B28-4678-876B-42637A93785E} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{EF164DAF-6032-4CE2-8644-F9CDA44CAC1F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

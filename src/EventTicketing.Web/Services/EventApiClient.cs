@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Globalization;
 using EventTicketing.Shared;
 
 namespace EventTicketing.Web.Services;
@@ -10,9 +11,15 @@ public class EventApiClient(HttpClient http, ILogger<EventApiClient> logger) : I
 {
     private static readonly JsonSerializerOptions Json = ApiJson.Options;
 
-    public async Task<IReadOnlyList<EventDto>> GetEventsAsync(EventCategory? category = null)
+    public async Task<IReadOnlyList<EventDto>> GetEventsAsync(EventCategory? category = null,
+        string? search = null, DateOnly? from = null, DateOnly? to = null)
     {
-        var url = category is null ? "api/events" : $"api/events?category={category}";
+        var query = new List<string>();
+        if (category is not null) query.Add($"category={category}");
+        if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+        if (from is not null) query.Add($"from={from.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        if (to is not null) query.Add($"to={to.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        var url = query.Count == 0 ? "api/events" : $"api/events?{string.Join('&', query)}";
         return await http.GetFromJsonAsync<List<EventDto>>(url, Json) ?? [];
     }
 
@@ -30,14 +37,47 @@ public class EventApiClient(HttpClient http, ILogger<EventApiClient> logger) : I
     public Task<ApiResult<EventDto>> UpdateEventAsync(int id, EventUpsertRequest request) =>
         SendAsync<EventDto>(() => http.PutAsJsonAsync($"api/events/{id}", request, Json));
 
+    public Task<ApiResult<bool>> DeleteEventAsync(int id) =>
+        SendNoContentAsync(() => http.DeleteAsync($"api/events/{id}"));
+
     public async Task<IReadOnlyList<ReservationDto>> GetAllReservationsAsync() =>
         await http.GetFromJsonAsync<List<ReservationDto>>("api/reservations", Json) ?? [];
+
+    public Task<ApiResult<ReservationDto>> ApproveReservationAsync(int id) =>
+        SendAsync<ReservationDto>(() => http.PostAsync($"api/reservations/{id}/approve", null));
+
+    public Task<ApiResult<ReservationDto>> RejectReservationAsync(int id) =>
+        SendAsync<ReservationDto>(() => http.PostAsync($"api/reservations/{id}/reject", null));
 
     public Task<ApiResult<ReservationDto>> CreateReservationAsync(CreateReservationRequest request) =>
         SendAsync<ReservationDto>(() => http.PostAsJsonAsync("api/reservations", request, Json));
 
     public async Task<IReadOnlyList<ReservationDto>> GetMyReservationsAsync() =>
         await http.GetFromJsonAsync<List<ReservationDto>>("api/reservations/mine", Json) ?? [];
+
+    public Task<ApiResult<ReservationDto>> CancelReservationAsync(int id) =>
+        SendAsync<ReservationDto>(() => http.PostAsync($"api/reservations/{id}/cancel", null));
+
+    private async Task<ApiResult<bool>> SendNoContentAsync(Func<Task<HttpResponseMessage>> send)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            response = await send();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogError(ex, "API request failed");
+            return ApiResult<bool>.Fail("API_UNAVAILABLE", "The booking service is not responding. Please try again.");
+        }
+
+        using (response)
+        {
+            if (response.StatusCode == HttpStatusCode.NoContent) return ApiResult<bool>.Ok(true);
+            if (!response.IsSuccessStatusCode) return ApiResult<bool>.Fail(await ReadErrorAsync(response));
+            return ApiResult<bool>.Fail("UNEXPECTED_RESPONSE", "The booking service returned an unexpected response.");
+        }
+    }
 
     /// <summary>Sends a write request and turns API rejections (400/404/409) into readable errors.</summary>
     private async Task<ApiResult<T>> SendAsync<T>(Func<Task<HttpResponseMessage>> send)

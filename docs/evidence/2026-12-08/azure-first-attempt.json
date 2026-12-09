@@ -1,0 +1,18 @@
+{
+  "verifiedAtUtc": "2026-12-09T04:01:03.8639065+00:00",
+  "webUrl": "https://u54-2330241-mvc.azurewebsites.net",
+  "apiUrl": "https://u54-2330241-api.azurewebsites.net",
+  "checks": [
+    {
+      "Name": "API database health",
+      "Passed": true
+    },
+    {
+      "Name": "Verification completed without an unexpected exception",
+      "Passed": false
+    }
+  ],
+  "cleanedUp": false,
+  "verificationEventIds": [],
+  "note": "Creates three unique verification events, checks their booking lifecycle, then deletes only those events and their inactive reservation history. If verification fails, review verificationEventIds before cleanup."
+}

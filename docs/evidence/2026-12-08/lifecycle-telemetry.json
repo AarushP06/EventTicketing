@@ -1,0 +1,58 @@
+{
+  "tables": [
+    {
+      "columns": [
+        {
+          "name": "timestamp",
+          "type": "datetime"
+        },
+        {
+          "name": "cloud_RoleName",
+          "type": "string"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ],
+      "name": "PrimaryResult",
+      "rows": [
+        [
+          "2026-12-09T04:03:49.5148167Z",
+          "u54-2330241-api",
+          "EventDeleted EventId=26"
+        ],
+        [
+          "2026-12-09T04:03:47.3657769Z",
+          "u54-2330241-api",
+          "EventDeleted EventId=25"
+        ],
+        [
+          "2026-12-09T04:03:45.6046234Z",
+          "u54-2330241-api",
+          "EventDeleted EventId=24"
+        ],
+        [
+          "2026-12-09T04:03:43.1328832Z",
+          "u54-2330241-api",
+          "ReservationStatusChanged ReservationId=12 Status=Rejected"
+        ],
+        [
+          "2026-12-09T04:03:36.2550441Z",
+          "u54-2330241-api",
+          "ReservationStatusChanged ReservationId=11 Status=Rejected"
+        ],
+        [
+          "2026-12-09T04:03:28.612679Z",
+          "u54-2330241-api",
+          "ReservationCancelled ReservationId=10"
+        ],
+        [
+          "2026-12-09T04:03:24.6506995Z",
+          "u54-2330241-api",
+          "ReservationApproved ReservationId=10"
+        ]
+      ]
+    }
+  ]
+}

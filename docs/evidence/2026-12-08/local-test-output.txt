@@ -1,0 +1,42 @@
+PASS | API database health
+PASS | MVC database health
+PASS | Real API returns at least twenty persisted events
+PASS | Public event page loads
+PASS | Anonymous API booking is rejected
+PASS | Missing event produces a documented error
+PASS | Member token cannot create an event
+PASS | Admin MVC page is accessible
+PASS | Member is denied the admin MVC page
+PASS | Admin MVC creates through the real API
+PASS | Admin MVC edit is persisted by the API
+PASS | API combines title category and inclusive date filters
+PASS | MVC filters display the matching API event
+PASS | Date filtering excludes an event outside the requested range
+PASS | Month calendar displays the created event
+PASS | Week calendar displays the created event
+PASS | Member token cannot delete an event
+PASS | Concurrent last-ticket claims have exactly one winner
+PASS | Concurrent booking leaves zero tickets
+PASS | Admin can view all reservations
+PASS | New reservation has Pending status
+PASS | Member token cannot approve a reservation
+PASS | Member token cannot reject a reservation
+PASS | Overlap rejection is shown in the MVC page
+PASS | Rejected overlap does not consume tickets
+PASS | Admin deletion preserves an event with an active booking
+PASS | Admin MVC approval persists Approved status
+PASS | Approval keeps the ticket held
+PASS | MVC blocks cancellation by another user
+PASS | Owner MVC cancellation persists Cancelled status
+PASS | Cancellation returns the held ticket
+PASS | Repeated cancellation does not release a second ticket
+PASS | Cancelled booking no longer blocks an overlapping event
+PASS | Admin MVC rejection persists Rejected status
+PASS | Rejection restores ticket availability
+PASS | MVC enforces the cancellation notice rule
+PASS | Denied late cancellation leaves the ticket held
+PASS | Admin MVC deletes verification event 26 and its inactive history
+PASS | Admin MVC deletes verification event 27 and its inactive history
+PASS | Admin MVC deletes verification event 28 and its inactive history
+PASS | Pre-existing events remain after verification
+Result: 41/41 checks passed.

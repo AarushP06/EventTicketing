@@ -33,7 +33,7 @@ Hosting uses port 8080, HTTPS-only App Service, forwarded HTTPS headers, real AP
 pwsh ./scripts/Test-Deployment.ps1 -WebUrl <mvc-url> -ApiUrl <api-url> -VaultName u54-2330241-kv -ResultsFile artifacts/smoke/azure.json
 ```
 
-The helper loads secrets without printing them and clears its temporary environment. It adds two labelled events and one booking. It does not test unimplemented cancellation, approval, calendar, or deletion features.
+The helper loads secrets without printing them and clears its temporary environment. It checks search/date filters, month/week calendar pages, pending status, approval, owner-only cancellation, the cancellation notice rule, rejection, access restrictions, and last-ticket concurrency against the real MVC/API/SQL deployment. It creates three unique verification events and then deletes only those events and their inactive reservation history. If a run fails, the result JSON records the verification IDs for follow-up cleanup.
 
 To run the cloud image versions locally, set `IMAGE_PREFIX` to `u542330241acr.azurecr.io/eventticketing` and `IMAGE_TAG` to the released tag, then run `docker compose up -d --no-build`. Clear the temporary overrides afterward. This reuses the released binaries while Compose supplies local database settings.
 
@@ -51,7 +51,8 @@ requests
 ```kusto
 traces
 | where timestamp > ago(1h)
-| where message has_any ("ReservationCreated", "ReservationRejected", "EventCreated", "EventUpdated")
+| where message has_any ("ReservationCreated", "ReservationRejected", "ReservationApproved",
+    "ReservationCancelled", "ReservationStatusChanged", "EventCreated", "EventUpdated", "EventDeleted")
 | project timestamp, cloud_RoleName, message, customDimensions
 | order by timestamp desc
 ```
@@ -75,3 +76,15 @@ Workspace equivalents are `AppRequests` and `AppTraces`. Allow for ingestion del
 ## Redeploy and handoff
 
 Use a new image tag after code changes. Re-run tests and deployment checks, then refresh report screenshots. Existing vault secrets are reused; rotation must be deliberate and verified. Keep resources live for the presentation/grading period, then arrange removal of the dedicated group. The scripts do not modify unrelated projects.
+
+### December 8 release
+
+The application source for `noah-20261208-fec2a8c` is team commit `fec2a8c`. The deployment uses the existing Azure resources and credentials. The API applies `20261209022704_ReservationStatus` at startup; this adds a non-null status column with `Pending` for existing reservations. The seed initializer adds missing samples to an existing database rather than requiring a reset.
+
+Before redeploying, inspect the migration and record existing data. After deployment, verify all three migration IDs, the larger seed set, and preservation of existing event/reservation IDs. The migration's timestamp is its source-code identifier. Use the deployment result's UTC timestamp to identify when it actually ran.
+
+The refresh exposed a slow redeployment step: rewriting unchanged SQL firewall rules delayed app restarts. The script now compares allowed addresses and adds only missing rules, using address-based names that cannot overwrite a different legacy rule when sorting changes. The successful resumed run skipped all 25 already-allowed app addresses.
+
+An intermediate container startup recorded a SQL login connection reset, and the first cloud verification attempt timed out on MVC health. The subsequent container reached its listening state and the full rerun passed 41/41. Failed-attempt evidence is retained separately from the successful results.
+
+Release-specific verification and screenshots are under `docs/evidence/2026-12-08/`. The evidence directly under `docs/evidence/` describes the previous December 7 release.

@@ -36,7 +36,7 @@ docker compose down
 
 `down` keeps the volumes. Only use `docker compose down -v` when intentionally erasing the local databases and cookie keys.
 
-The xUnit suite exercises the API against temporary SQLite databases. The separate deployment check exercises MVC/API/SQL Server, including sign-in, JWT integration, access restrictions, admin create/edit, last-ticket concurrency, and overlap rejection. It creates two labelled verification events and one booking; they remain because the deployment check does not clean them up. Results go under ignored `artifacts/smoke/`.
+The xUnit suites include API integration tests, focused booking-rule service tests using SQLite, and frontend API-client/fake-store tests. The separate deployment check exercises the real MVC/API/SQL Server path, including filters, calendar pages, sign-in, access restrictions, concurrency, approval, cancellation, rejection, and deletion. It removes its three unique verification events and their inactive reservation history after a successful run. Results go under ignored `artifacts/smoke/`; failed runs record their verification IDs for follow-up.
 
 ## Azure deployment
 
@@ -118,8 +118,8 @@ Historical commits contain development-only sample credentials. Current developm
 
 See [deployment and troubleshooting](docs/deployment.md) and [the remaining team requirements](docs/team-handoff.md).
 
-Noah's [report contribution](docs/noah-devops-report.md), [PDF](docs/Noah-Bouffard-DevOps-Contribution.pdf), [demo notes](docs/noah-demo-notes.md), and [release evidence](docs/evidence/) are included for the team handoff. The current Azure release is `noah-20261207-1`; its local and cloud deployment checks both passed 16/16, and the existing xUnit suite passed 34/34 on December 7, 2026.
+Noah's [report contribution](docs/noah-devops-report.md), [PDF](docs/Noah-Bouffard-DevOps-Contribution.pdf), [demo notes](docs/noah-demo-notes.md), and [release evidence](docs/evidence/2026-12-08/) are included for the team handoff. The December 8 release is `noah-20261208-fec2a8c`, based on the team's `fec2a8c` commit. The updated xUnit suites contain 57 passing tests. Saved release checks document the separate local-container and Azure verification runs.
 
 ## AI disclosure
 
-ChatGPT (Codex) assisted Noah with Docker/Azure files, monitoring and deployment integration, verification scripts, and report preparation. The existing frontend, API business rules, and 34 xUnit tests were provided by the team and were not rewritten for this DevOps work. Team members must review the report and be able to explain the system during the project defense.
+ChatGPT (Codex) assisted Noah with Docker/Azure files, monitoring and deployment integration, verification scripts, troubleshooting, and report preparation. The frontend, API business rules, migrations, and xUnit suites were provided by the team. Team members must review the report and be able to explain the system during the project defense.

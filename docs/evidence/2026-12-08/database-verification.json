@@ -1,0 +1,19 @@
+{
+  "eventCount": 23,
+  "reservationCount": 9,
+  "identityUserCount": 2,
+  "migrations": [
+    {
+      "MigrationId": "20261205035543_InitialIdentity"
+    },
+    {
+      "MigrationId": "20261207051754_InitialEvents"
+    },
+    {
+      "MigrationId": "20261209022704_ReservationStatus"
+    }
+  ],
+  "allElevenOriginalEventIdsPreserved": true,
+  "originalReservationPreserved": true,
+  "verificationRecordsRemoved": true
+}

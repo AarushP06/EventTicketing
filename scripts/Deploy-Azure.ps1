@@ -110,18 +110,28 @@ try {
     [IO.File]::WriteAllText($parameterPath, ($document | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
     Invoke-Az deployment group validate --resource-group $ResourceGroup --template-file infra/main.bicep --parameters "@$parameterPath" --only-show-errors -o none
     $deployment = Invoke-Az deployment group create --name "eventticketing-$ImageTag" --resource-group $ResourceGroup --template-file infra/main.bicep --parameters "@$parameterPath" --only-show-errors -o json | ConvertFrom-Json
+    Write-Output 'Azure resource deployment completed.'
 
     # SQL permits the reported app addresses instead of every Azure service.
     $ips = foreach ($app in @("$Prefix-api", "$Prefix-mvc")) {
         (Invoke-Az webapp show --resource-group $ResourceGroup --name $app --query possibleOutboundIpAddresses -o tsv --only-show-errors) -split ','
     }
-    $index = 0
-    foreach ($ip in ($ips | Where-Object { $_ } | Sort-Object -Unique)) {
-        Invoke-Az sql server firewall-rule create --resource-group $ResourceGroup --server "$Prefix-sql" --name "AppService-$index" --start-ip-address $ip --end-ip-address $ip --only-show-errors -o none
-        $index++
+    $ips = @($ips | Where-Object { $_ } | Sort-Object -Unique)
+    $existingRules = Invoke-Az sql server firewall-rule list --resource-group $ResourceGroup --server "$Prefix-sql" --only-show-errors -o json | ConvertFrom-Json
+    $allowedIps = [Collections.Generic.HashSet[string]]::new()
+    foreach ($rule in $existingRules) {
+        if ($rule.startIpAddress -eq $rule.endIpAddress) { $null = $allowedIps.Add($rule.startIpAddress) }
+    }
+    $missingIps = @($ips | Where-Object { -not $allowedIps.Contains($_) })
+    Write-Output "SQL firewall: $($ips.Count - $missingIps.Count) app addresses already allowed; $($missingIps.Count) rules to add."
+    foreach ($ip in $missingIps) {
+        # An address-based name cannot overwrite a different legacy rule when address order changes.
+        $ruleName = 'AppService-' + $ip.Replace('.', '-')
+        Invoke-Az sql server firewall-rule create --resource-group $ResourceGroup --server "$Prefix-sql" --name $ruleName --start-ip-address $ip --end-ip-address $ip --only-show-errors -o none
     }
 
     foreach ($app in @("$Prefix-api", "$Prefix-mvc")) {
+        Write-Output "Refreshing settings and restarting $app..."
         Invoke-Az webapp log config --resource-group $ResourceGroup --name $app --docker-container-logging filesystem --only-show-errors -o none
         $appId = (Invoke-Az webapp show --resource-group $ResourceGroup --name $app --query id -o tsv --only-show-errors).Trim()
         Invoke-Az rest --method post --uri "https://management.azure.com$appId/config/configreferences/appsettings/refresh?api-version=2022-03-01" --only-show-errors -o none

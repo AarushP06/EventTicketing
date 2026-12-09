@@ -6,7 +6,8 @@ public enum FailureKind
 {
     Validation, // 400
     NotFound,   // 404
-    Conflict    // 409
+    Conflict,   // 409
+    Forbidden   // 403
 }
 
 /// <summary>Outcome of a business operation: a value, or an ApiError plus the kind of failure.</summary>

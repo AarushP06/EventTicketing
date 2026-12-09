@@ -8,11 +8,12 @@ namespace EventTicketing.Api.Controllers;
 [Route("api/events")]
 public class EventsController(EventService events, ILogger<EventsController> logger) : ApiControllerBase
 {
-    /// <summary>All events, optionally filtered by category, sorted by start time.</summary>
+    /// <summary>Events filtered by category, title or venue, and inclusive start dates.</summary>
     [HttpGet]
     [AllowAnonymous]
-    public async Task<ActionResult<List<EventDto>>> GetAll([FromQuery] EventCategory? category) =>
-        await events.GetEventsAsync(category);
+    public async Task<ActionResult<List<EventDto>>> GetAll([FromQuery] EventCategory? category,
+        [FromQuery] string? search, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to) =>
+        await events.GetEventsAsync(category, search, from, to);
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]
@@ -44,5 +45,18 @@ public class EventsController(EventService events, ILogger<EventsController> log
         if (result.Succeeded)
             logger.LogInformation("EventUpdated EventId={EventId}", id);
         return result.Succeeded ? result.Value! : Failure(result);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await events.DeleteEventAsync(id);
+        if (!result.Succeeded) return Failure(result);
+        logger.LogInformation("EventDeleted EventId={EventId}", id);
+        return NoContent();
     }
 }

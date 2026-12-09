@@ -119,7 +119,7 @@ public class FakeEventStore
 
             _events[index] = ev with { TicketsRemaining = ev.TicketsRemaining - r.Quantity };
             var reservation = new ReservationDto(_nextReservationId++, ev.Id, ev.Title, ev.Venue,
-                ev.StartTime, ev.EndTime, memberId, memberEmail, r.Quantity, DateTime.Now);
+                ev.StartTime, ev.EndTime, memberId, memberEmail, r.Quantity, ReservationStatus.Pending, DateTime.Now);
             _reservations.Add(reservation);
             return ApiResult<ReservationDto>.Ok(reservation);
         }

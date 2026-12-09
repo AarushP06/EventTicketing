@@ -15,6 +15,15 @@ public enum EventCategory
     Comedy
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReservationStatus>))]
+public enum ReservationStatus
+{
+    Pending,
+    Approved,
+    Rejected,
+    Cancelled
+}
+
 public record EventDto(
     int Id,
     string Title,
@@ -49,6 +58,7 @@ public record ReservationDto(
     string MemberId,
     string MemberEmail,
     int Quantity,
+    ReservationStatus Status,
     DateTime CreatedAt);
 
 /// <summary>Error body the API returns with 400/404/409 responses.</summary>
@@ -61,6 +71,10 @@ public static class ApiErrorCodes
     public const string BookingConflict = "BOOKING_CONFLICT";
     public const string NotFound = "NOT_FOUND";
     public const string Validation = "VALIDATION";
+    public const string InvalidStatus = "INVALID_STATUS";
+    public const string CancelTooLate = "CANCEL_TOO_LATE";
+    public const string NotOwner = "NOT_OWNER";
+    public const string EventHasReservations = "EVENT_HAS_RESERVATIONS";
 }
 
 public static class ApiJson

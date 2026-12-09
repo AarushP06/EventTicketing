@@ -1,3 +1,4 @@
+using EventTicketing.Shared;
 using EventTicketing.Web.Data;
 using EventTicketing.Web.Models;
 using EventTicketing.Web.Services;
@@ -12,16 +13,40 @@ namespace EventTicketing.Web.Controllers;
 public class AdminReservationsController(IEventApiClient api) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(int? eventId)
+    public async Task<IActionResult> Index(int? eventId, ReservationStatus? status)
     {
         var reservations = await api.GetAllReservationsAsync();
         var events = await api.GetEventsAsync();
 
         return View(new AdminReservationsViewModel
         {
-            Reservations = eventId is null ? reservations : reservations.Where(r => r.EventId == eventId).ToList(),
+            Reservations = reservations.Where(r => (eventId is null || r.EventId == eventId)
+                && (status is null || r.Status == status)).ToList(),
             Events = events,
-            SelectedEventId = eventId
+            SelectedEventId = eventId,
+            SelectedStatus = status
         });
+    }
+
+    [HttpPost("Approve/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id, int? eventId, ReservationStatus? status)
+    {
+        var result = await api.ApproveReservationAsync(id);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "Reservation approved."
+            : result.Error!.Message;
+        return RedirectToAction(nameof(Index), new { eventId, status });
+    }
+
+    [HttpPost("Reject/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(int id, int? eventId, ReservationStatus? status)
+    {
+        var result = await api.RejectReservationAsync(id);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? "Reservation rejected; tickets returned."
+            : result.Error!.Message;
+        return RedirectToAction(nameof(Index), new { eventId, status });
     }
 }

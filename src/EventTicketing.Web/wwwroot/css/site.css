@@ -26,3 +26,37 @@ body {
     background-color: #fd7e14;
     color: #fff;
 }
+
+.calendar-table {
+    min-width: 760px;
+    table-layout: fixed;
+}
+
+.calendar-table th {
+    text-align: center;
+}
+
+.calendar-day {
+    height: 145px;
+    vertical-align: top;
+}
+
+.calendar-other-month {
+    background-color: #f1f2f4 !important;
+    color: #6c757d;
+}
+
+.calendar-event {
+    display: block;
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.35rem;
+    margin-bottom: 0.3rem;
+    font-size: 0.8rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.calendar-event:hover {
+    color: #fff;
+    filter: brightness(0.85);
+}

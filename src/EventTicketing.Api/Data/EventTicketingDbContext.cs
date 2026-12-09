@@ -1,4 +1,5 @@
 using EventTicketing.Api.Models;
+using EventTicketing.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventTicketing.Api.Data;
@@ -30,6 +31,8 @@ public class EventTicketingDbContext(DbContextOptions<EventTicketingDbContext> o
         {
             r.Property(x => x.MemberId).HasMaxLength(450).IsRequired();
             r.Property(x => x.MemberEmail).HasMaxLength(256);
+            r.Property(x => x.Status).HasConversion<string>().HasMaxLength(20)
+                .HasDefaultValue(ReservationStatus.Pending);
             r.HasIndex(x => x.MemberId);
             r.HasOne(x => x.Event)
                 .WithMany(e => e.Reservations)

@@ -10,10 +10,12 @@ namespace EventTicketing.Api.Services;
 /// bookings (the same event counts as an overlap). Tickets are claimed with a conditional UPDATE
 /// so two members can never both get the last ticket.
 /// </summary>
-public class BookingService(EventTicketingDbContext db, TimeProvider clock)
+public class BookingService(EventTicketingDbContext db, TimeProvider clock, IConfiguration config)
 {
     public const int MinQuantity = 1;
     public const int MaxQuantity = 4;
+    private readonly TimeSpan _cancellationNotice =
+        TimeSpan.FromHours(config.GetValue("Booking:CancellationNoticeHours", 24));
 
     public async Task<ServiceResult<ReservationDto>> ReserveAsync(
         string memberId, string memberEmail, CreateReservationRequest request)
@@ -45,6 +47,7 @@ public class BookingService(EventTicketingDbContext db, TimeProvider clock)
         // Overlap uses the events' current times, so an admin moving an event is respected.
         var clash = await db.Reservations.AsNoTracking()
             .Where(r => r.MemberId == memberId
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Approved)
                 && r.Event.StartTime < ev.EndTime
                 && ev.StartTime < r.Event.EndTime)
             .Select(r => new { r.EventId, r.Event.Title })
@@ -79,6 +82,7 @@ public class BookingService(EventTicketingDbContext db, TimeProvider clock)
             MemberId = memberId,
             MemberEmail = memberEmail,
             Quantity = quantity,
+            Status = ReservationStatus.Pending,
             CreatedAt = clock.GetUtcNow().UtcDateTime
         };
         db.Reservations.Add(reservation);
@@ -99,6 +103,79 @@ public class BookingService(EventTicketingDbContext db, TimeProvider clock)
         var reservations = await query.OrderBy(r => r.Event.StartTime).ThenBy(r => r.Id).ToListAsync();
         return reservations.Select(r => r.ToDto()).ToList();
     }
+
+    public Task<ServiceResult<ReservationDto>> ApproveAsync(int id) =>
+        ChangeStatusAsync(id, ReservationStatus.Approved, null);
+
+    public Task<ServiceResult<ReservationDto>> RejectAsync(int id) =>
+        ChangeStatusAsync(id, ReservationStatus.Rejected, null);
+
+    public Task<ServiceResult<ReservationDto>> CancelAsync(int id, string memberId) =>
+        ChangeStatusAsync(id, ReservationStatus.Cancelled, memberId);
+
+    private async Task<ServiceResult<ReservationDto>> ChangeStatusAsync(
+        int id, ReservationStatus next, string? requesterId)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            var reservation = await db.Reservations.AsNoTracking().Include(r => r.Event)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (reservation is null) return ServiceResult<ReservationDto>.NotFound("Reservation not found.");
+            if (requesterId is not null && reservation.MemberId != requesterId)
+                return ServiceResult<ReservationDto>.Fail(FailureKind.Forbidden, ApiErrorCodes.NotOwner,
+                    "You can only cancel your own reservation.");
+
+            await LockMemberAsync(reservation.MemberId);
+            // Keep the event stable while checking its start time and changing ticket inventory.
+            var locked = await db.Events.Where(e => e.Id == reservation.EventId)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.TicketsRemaining, e => e.TicketsRemaining));
+            if (locked == 0) return ServiceResult<ReservationDto>.NotFound();
+
+            reservation = await db.Reservations.AsNoTracking().Include(r => r.Event)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (reservation is null) return ServiceResult<ReservationDto>.NotFound("Reservation not found.");
+
+            var eligible = next == ReservationStatus.Cancelled
+                ? reservation.Status is ReservationStatus.Pending or ReservationStatus.Approved
+                : reservation.Status == ReservationStatus.Pending;
+            if (!eligible)
+                return InvalidStatus();
+
+            if (next == ReservationStatus.Cancelled
+                && reservation.Event.StartTime <= clock.GetUtcNow().UtcDateTime.Add(_cancellationNotice))
+                return ServiceResult<ReservationDto>.Fail(FailureKind.Conflict, ApiErrorCodes.CancelTooLate,
+                    "This reservation is too close to the event to cancel.");
+
+            var candidates = db.Reservations.Where(r => r.Id == id);
+            candidates = next == ReservationStatus.Cancelled
+                ? candidates.Where(r => r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Approved)
+                : candidates.Where(r => r.Status == ReservationStatus.Pending);
+            var changed = await candidates.ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, next));
+            if (changed == 0) return InvalidStatus();
+
+            if (next is ReservationStatus.Rejected or ReservationStatus.Cancelled)
+            {
+                var quantity = reservation.Quantity;
+                var released = await db.Events.Where(e => e.Id == reservation.EventId
+                        && e.TicketsRemaining <= e.TotalTickets - quantity)
+                    .ExecuteUpdateAsync(s => s.SetProperty(e => e.TicketsRemaining,
+                        e => e.TicketsRemaining + quantity));
+                if (released != 1)
+                    throw new InvalidOperationException("Reservation ticket inventory is inconsistent.");
+            }
+
+            await transaction.CommitAsync();
+            return ServiceResult<ReservationDto>.Ok(reservation.ToDto() with { Status = next });
+        });
+    }
+
+    private static ServiceResult<ReservationDto> InvalidStatus() =>
+        ServiceResult<ReservationDto>.Fail(FailureKind.Conflict, ApiErrorCodes.InvalidStatus,
+            "This reservation cannot change status.");
 
     /// <summary>
     /// Serializes bookings by the same member so two simultaneous requests can't both pass the

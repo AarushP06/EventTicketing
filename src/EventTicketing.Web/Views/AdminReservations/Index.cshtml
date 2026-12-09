@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <h1 class="h2 mb-0">Reservations</h1>
 
-    <form method="get" asp-action="Index" class="d-flex gap-2">
+    <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2">
         <select name="eventId" class="form-select" onchange="this.form.submit()" aria-label="Filter by event">
             <option value="">All events</option>
             @foreach (var ev in Model.Events)
@@ -18,6 +18,20 @@
                 else
                 {
                     <option value="@ev.Id">@ev.Title</option>
+                }
+            }
+        </select>
+        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            @foreach (var status in Enum.GetValues<ReservationStatus>())
+            {
+                if (Model.SelectedStatus == status)
+                {
+                    <option value="@status" selected>@status</option>
+                }
+                else
+                {
+                    <option value="@status">@status</option>
                 }
             }
         </select>
@@ -40,7 +54,9 @@ else
                 <th>Event</th>
                 <th>Event starts</th>
                 <th class="text-end">Tickets</th>
+                <th>Status</th>
                 <th>Booked at</th>
+                <th>Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -52,7 +68,24 @@ else
                     <td>@r.EventTitle</td>
                     <td>@r.StartTime.ToString("MMM d, h:mm tt")</td>
                     <td class="text-end">@r.Quantity</td>
+                    <td><partial name="_ReservationStatus" model="r.Status" /></td>
                     <td class="small text-muted">@r.CreatedAt.ToString("MMM d, h:mm tt")</td>
+                    <td class="text-nowrap">
+                        @if (r.Status == ReservationStatus.Pending)
+                        {
+                            <form asp-action="Approve" asp-route-id="@r.Id" method="post" class="d-inline">
+                                <input type="hidden" name="eventId" value="@Model.SelectedEventId" />
+                                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@r.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Reject this reservation?');">
+                                <input type="hidden" name="eventId" value="@Model.SelectedEventId" />
+                                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                            </form>
+                        }
+                    </td>
                 </tr>
             }
             </tbody>

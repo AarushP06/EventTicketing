@@ -13,8 +13,9 @@ public class Reservation
     public string MemberEmail { get; set; } = "";
 
     public int Quantity { get; set; }
+    public ReservationStatus Status { get; set; } = ReservationStatus.Pending;
     public DateTime CreatedAt { get; set; }
 
     public ReservationDto ToDto() => new(Id, EventId, Event.Title, Event.Venue, Event.StartTime,
-        Event.EndTime, MemberId, MemberEmail, Quantity, CreatedAt);
+        Event.EndTime, MemberId, MemberEmail, Quantity, Status, CreatedAt);
 }

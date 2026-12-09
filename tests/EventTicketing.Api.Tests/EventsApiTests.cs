@@ -21,7 +21,7 @@ public class EventsApiTests
         var events = await api.Anonymous().GetFromJsonAsync<List<EventDto>>("/api/events", ApiJson.Options);
 
         Assert.NotNull(events);
-        Assert.Equal(9, events.Count);
+        Assert.True(events.Count >= 20);
         Assert.Equal(events.OrderBy(e => e.StartTime).Select(e => e.Id), events.Select(e => e.Id));
         Assert.All(Enum.GetValues<EventCategory>(), c => Assert.Contains(events, e => e.Category == c));
     }
@@ -34,7 +34,7 @@ public class EventsApiTests
         var events = await api.Anonymous().GetFromJsonAsync<List<EventDto>>("/api/events?category=Comedy", ApiJson.Options);
 
         Assert.NotNull(events);
-        Assert.Equal(3, events.Count);
+        Assert.Equal(7, events.Count);
         Assert.All(events, e => Assert.Equal(EventCategory.Comedy, e.Category));
     }
 

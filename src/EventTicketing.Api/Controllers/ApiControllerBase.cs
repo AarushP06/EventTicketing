@@ -13,11 +13,12 @@ public abstract class ApiControllerBase : ControllerBase
 
     protected string MemberEmail => User.FindFirst("email")?.Value ?? "";
 
-    /// <summary>Turns a failed ServiceResult into 400/404/409 with an ApiError body.</summary>
+    /// <summary>Turns a failed ServiceResult into 400/403/404/409 with an ApiError body.</summary>
     protected ActionResult Failure<T>(ServiceResult<T> result) => result.Kind switch
     {
         FailureKind.NotFound => NotFound(result.Error),
         FailureKind.Conflict => Conflict(result.Error),
+        FailureKind.Forbidden => StatusCode(StatusCodes.Status403Forbidden, result.Error),
         _ => BadRequest(result.Error)
     };
 

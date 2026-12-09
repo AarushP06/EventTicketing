@@ -7,11 +7,27 @@ namespace EventTicketing.Api.Services;
 
 public class EventService(EventTicketingDbContext db)
 {
-    public async Task<List<EventDto>> GetEventsAsync(EventCategory? category)
+    public async Task<List<EventDto>> GetEventsAsync(EventCategory? category,
+        string? search = null, DateOnly? from = null, DateOnly? to = null)
     {
         var query = db.Events.AsNoTracking();
         if (category is not null)
             query = query.Where(e => e.Category == category);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(e => e.Title.ToLower().Contains(term) || e.Venue.ToLower().Contains(term));
+        }
+        if (from is not null)
+        {
+            var start = from.Value.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(e => e.StartTime >= start);
+        }
+        if (to is not null && to != DateOnly.MaxValue)
+        {
+            var endExclusive = to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            query = query.Where(e => e.StartTime < endExclusive);
+        }
 
         var events = await query.OrderBy(e => e.StartTime).ThenBy(e => e.Id).ToListAsync();
         return events.Select(e => e.ToDto()).ToList();
@@ -75,6 +91,34 @@ public class EventService(EventTicketingDbContext db)
 
         var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == id);
         return ServiceResult<EventDto>.Ok(ev.ToDto());
+    }
+
+    public async Task<ServiceResult<bool>> DeleteEventAsync(int id)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            // Lock the event row before checking reservations. Bookings must update this row
+            // before inserting, so a concurrent booking cannot slip between the check and delete.
+            var locked = await db.Events.Where(e => e.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.TicketsRemaining, e => e.TicketsRemaining));
+            if (locked == 0) return ServiceResult<bool>.NotFound();
+
+            var active = await db.Reservations.AnyAsync(r => r.EventId == id
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Approved));
+            if (active)
+                return ServiceResult<bool>.Fail(FailureKind.Conflict, ApiErrorCodes.EventHasReservations,
+                    "This event has active reservations and cannot be deleted.");
+
+            // The FK restricts deletion, so remove inactive history with the event.
+            await db.Reservations.Where(r => r.EventId == id).ExecuteDeleteAsync();
+            await db.Events.Where(e => e.Id == id).ExecuteDeleteAsync();
+            await transaction.CommitAsync();
+            return ServiceResult<bool>.Ok(true);
+        });
     }
 
     private static string? Validate(EventUpsertRequest r)

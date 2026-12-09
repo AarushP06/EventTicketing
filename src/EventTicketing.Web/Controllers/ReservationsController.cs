@@ -31,4 +31,15 @@ public class ReservationsController(IEventApiClient api) : Controller
         var reservations = await api.GetMyReservationsAsync();
         return View(reservations);
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var result = await api.CancelReservationAsync(id);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
+            ? $"Cancelled your booking for {result.Value!.EventTitle}."
+            : result.Error!.Message;
+        return RedirectToAction(nameof(Mine));
+    }
 }

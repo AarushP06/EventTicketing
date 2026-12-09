@@ -7,6 +7,27 @@ public class EventListViewModel
 {
     public IReadOnlyList<EventDto> Events { get; init; } = [];
     public EventCategory? SelectedCategory { get; init; }
+    public string? Search { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+}
+
+public class EventCalendarViewModel
+{
+    public DateOnly SelectedDate { get; init; }
+    public DateOnly StartDate { get; init; }
+    public DateOnly EndDate { get; init; }
+    public DateOnly PreviousDate { get; init; }
+    public DateOnly NextDate { get; init; }
+    public bool IsWeek { get; init; }
+    public IReadOnlyList<CalendarDayViewModel> Days { get; init; } = [];
+}
+
+public class CalendarDayViewModel
+{
+    public DateOnly Date { get; init; }
+    public bool IsCurrentMonth { get; init; }
+    public IReadOnlyList<EventDto> Events { get; init; } = [];
 }
 
 public class EventDetailsViewModel
@@ -21,6 +42,7 @@ public class AdminReservationsViewModel
     public IReadOnlyList<ReservationDto> Reservations { get; init; } = [];
     public IReadOnlyList<EventDto> Events { get; init; } = [];
     public int? SelectedEventId { get; init; }
+    public ReservationStatus? SelectedStatus { get; init; }
 }
 
 /// <summary>Create/Edit form for admins. Validated in the browser and on the server.</summary>

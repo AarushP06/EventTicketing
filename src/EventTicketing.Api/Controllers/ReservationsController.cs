@@ -40,4 +40,45 @@ public class ReservationsController(BookingService bookings, ILogger<Reservation
     [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<List<ReservationDto>>> GetAll() =>
         await bookings.GetReservationsAsync(null);
+
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ReservationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReservationDto>> Approve(int id)
+    {
+        var result = await bookings.ApproveAsync(id);
+        if (!result.Succeeded) return Failure(result);
+        logger.LogInformation("ReservationApproved ReservationId={ReservationId}", id);
+        return result.Value!;
+    }
+
+    [HttpPost("{id:int}/reject")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ReservationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReservationDto>> Reject(int id)
+    {
+        var result = await bookings.RejectAsync(id);
+        if (!result.Succeeded) return Failure(result);
+        logger.LogInformation("ReservationStatusChanged ReservationId={ReservationId} Status={Status}", id,
+            ReservationStatus.Rejected);
+        return result.Value!;
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    [ProducesResponseType<ReservationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiError>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReservationDto>> Cancel(int id)
+    {
+        if (string.IsNullOrEmpty(MemberId)) return Unauthorized();
+        var result = await bookings.CancelAsync(id, MemberId);
+        if (!result.Succeeded) return Failure(result);
+        logger.LogInformation("ReservationCancelled ReservationId={ReservationId}", id);
+        return result.Value!;
+    }
 }

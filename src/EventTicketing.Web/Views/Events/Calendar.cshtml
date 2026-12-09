@@ -1,0 +1,67 @@
+@model EventCalendarViewModel
+@{
+    ViewData["Title"] = "Calendar";
+    var view = Model.IsWeek ? "week" : "month";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Event calendar</h1>
+        <div class="text-muted">
+            @if (Model.IsWeek)
+            {
+                @Model.StartDate.ToString("MMM d") <text>–</text> @Model.EndDate.ToString("MMM d, yyyy")
+            }
+            else
+            {
+                @Model.SelectedDate.ToString("MMMM yyyy")
+            }
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Calendar" asp-route-date="@Model.PreviousDate.ToString("yyyy-MM-dd")"
+           asp-route-view="@view" aria-label="Previous @(Model.IsWeek ? "week" : "month")">&larr; Previous</a>
+        <a class="btn btn-outline-secondary" asp-action="Calendar">Today</a>
+        <a class="btn btn-outline-secondary" asp-action="Calendar" asp-route-date="@Model.NextDate.ToString("yyyy-MM-dd")"
+           asp-route-view="@view" aria-label="Next @(Model.IsWeek ? "week" : "month")">Next &rarr;</a>
+        <div class="btn-group ms-md-2" role="group" aria-label="Calendar view">
+            <a class="btn @(Model.IsWeek ? "btn-outline-primary" : "btn-primary")" asp-action="Calendar"
+               asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")" asp-route-view="month">Month</a>
+            <a class="btn @(Model.IsWeek ? "btn-primary" : "btn-outline-primary")" asp-action="Calendar"
+               asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")" asp-route-view="week">Week</a>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered calendar-table">
+        <thead class="table-light">
+        <tr>
+            @foreach (var name in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+            {
+                <th scope="col">@name</th>
+            }
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var week in Model.Days.Chunk(7))
+        {
+            <tr>
+                @foreach (var day in week)
+                {
+                    <td class="calendar-day @(!Model.IsWeek && !day.IsCurrentMonth ? "calendar-other-month" : "")">
+                        <div class="fw-semibold mb-2">@day.Date.Day</div>
+                        @foreach (var ev in day.Events)
+                        {
+                            <a class="calendar-event category-@ev.Category.ToString().ToLowerInvariant()"
+                               asp-action="Details" asp-route-id="@ev.Id" title="@ev.Title">
+                                @ev.StartTime.ToString("h:mm tt") @ev.Title
+                            </a>
+                        }
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

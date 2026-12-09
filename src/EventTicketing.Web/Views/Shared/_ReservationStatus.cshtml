@@ -1,0 +1,11 @@
+@model ReservationStatus
+@{
+    var badge = Model switch
+    {
+        ReservationStatus.Pending => "text-bg-warning",
+        ReservationStatus.Approved => "text-bg-success",
+        ReservationStatus.Rejected => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+}
+<span class="badge @badge">@Model</span>

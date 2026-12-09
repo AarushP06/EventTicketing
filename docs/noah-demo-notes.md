@@ -4,10 +4,10 @@ Use these as talking points and practise the commands before the presentation. T
 
 1. Open https://u54-2330241-mvc.azurewebsites.net and show that the public website is live.
 2. In Azure, open `rg-u54-2330241`. Point out the two App Services, SQL database, registry, Key Vault, and Insights resource.
-3. Open MVC App Service. Show the running container tag `noah-20261207-1` and healthy runtime. Explain that both apps share a B1 Linux plan in West US because Canada Central had no B1 quota.
+3. Open MVC App Service. Show the running container tag `noah-20261208-fec2a8c` and healthy runtime. Explain that both apps share a B1 Linux plan in West US because Canada Central had no B1 quota.
 4. Open the Dockerfiles and Compose file. Explain the build/runtime stages, port 8080, SQL readiness check, and persistent volumes.
 5. Show Key Vault **secret names and references only**. Do not reveal values. Explain that app identities retrieve images and resolve secret settings.
-6. Run `dotnet test EventTicketing.sln -c Release`. Explain that the 34 existing tests use SQLite. Then show or run the deployment check against Azure for the real SQL Server integration and concurrency check.
+6. Run `dotnet test EventTicketing.sln -c Release`. The suites now contain 51 API/service tests and six frontend tests. Then show or run the deployment check against Azure for real SQL Server, concurrency, filters/calendar, and the complete booking lifecycle. The helper removes only its own three verification events afterwards.
 7. In Application Insights, run the operation query from `docs/deployment.md`. Show a successful reservation and a rejection. Switch to requests to show both cloud role names and HTTP outcomes.
 8. Hand off to the next team member. Be clear about the remaining application requirements in `docs/team-handoff.md`.
 

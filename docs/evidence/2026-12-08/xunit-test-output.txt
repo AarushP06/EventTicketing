@@ -1,0 +1,15 @@
+  EventTicketing.Shared -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\src\EventTicketing.Shared\bin\Release\net10.0\EventTicketing.Shared.dll
+  EventTicketing.Api -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\src\EventTicketing.Api\bin\Release\net10.0\EventTicketing.Api.dll
+  EventTicketing.Web -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\src\EventTicketing.Web\bin\Release\net10.0\EventTicketing.Web.dll
+  EventTicketing.Api.Tests -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Api.Tests\bin\Release\net10.0\EventTicketing.Api.Tests.dll
+Test run for C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Api.Tests\bin\Release\net10.0\EventTicketing.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+  EventTicketing.Web.Tests -> C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Web.Tests\bin\Release\net10.0\EventTicketing.Web.Tests.dll
+Test run for C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\tests\EventTicketing.Web.Tests\bin\Release\net10.0\EventTicketing.Web.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+Results File: C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\artifacts\refresh-tests-final\noahb_OPIUMHQ_2026-12-08_22_45_55_net10.0.trx
+
+Passed!  - Failed:     0, Passed:     6, Skipped:     0, Total:     6, Duration: 236 ms - EventTicketing.Web.Tests.dll (net10.0)
+Results File: C:\Users\noahb\OneDrive\Desktop\Azure\FinalProject\EventTicketing\artifacts\refresh-tests-final\noahb_OPIUMHQ_2026-12-08_22_45_57_net10.0.trx
+
+Passed!  - Failed:     0, Passed:    51, Skipped:     0, Total:    51, Duration: 9 s - EventTicketing.Api.Tests.dll (net10.0)

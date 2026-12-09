@@ -1,0 +1,16 @@
+{
+  "deployedAtUtc": "2026-12-09T03:56:12.2881514Z",
+  "subscriptionId": "6bd21f31-0d5d-4685-acd2-39778ce81eef",
+  "resourceGroup": "rg-u54-2330241",
+  "location": "canadacentral",
+  "appLocation": "westus",
+  "registry": "u542330241acr.azurecr.io",
+  "imageTag": "noah-20261208-fec2a8c",
+  "webUrl": "https://u54-2330241-mvc.azurewebsites.net",
+  "apiUrl": "https://u54-2330241-api.azurewebsites.net",
+  "sqlServer": "u54-2330241-sql.database.windows.net",
+  "database": "u54-2330241-db",
+  "keyVault": "u54-2330241-kv",
+  "applicationInsights": "u54-2330241-insights",
+  "workspace": "u54-2330241-logs"
+}

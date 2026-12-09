@@ -1,0 +1,178 @@
+{
+  "verifiedAtUtc": "2026-12-09T04:03:50.3897693+00:00",
+  "webUrl": "https://u54-2330241-mvc.azurewebsites.net",
+  "apiUrl": "https://u54-2330241-api.azurewebsites.net",
+  "checks": [
+    {
+      "Name": "API database health",
+      "Passed": true
+    },
+    {
+      "Name": "MVC database health",
+      "Passed": true
+    },
+    {
+      "Name": "Real API returns at least twenty persisted events",
+      "Passed": true
+    },
+    {
+      "Name": "Public event page loads",
+      "Passed": true
+    },
+    {
+      "Name": "Anonymous API booking is rejected",
+      "Passed": true
+    },
+    {
+      "Name": "Missing event produces a documented error",
+      "Passed": true
+    },
+    {
+      "Name": "Member token cannot create an event",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC page is accessible",
+      "Passed": true
+    },
+    {
+      "Name": "Member is denied the admin MVC page",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC creates through the real API",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC edit is persisted by the API",
+      "Passed": true
+    },
+    {
+      "Name": "API combines title category and inclusive date filters",
+      "Passed": true
+    },
+    {
+      "Name": "MVC filters display the matching API event",
+      "Passed": true
+    },
+    {
+      "Name": "Date filtering excludes an event outside the requested range",
+      "Passed": true
+    },
+    {
+      "Name": "Month calendar displays the created event",
+      "Passed": true
+    },
+    {
+      "Name": "Week calendar displays the created event",
+      "Passed": true
+    },
+    {
+      "Name": "Member token cannot delete an event",
+      "Passed": true
+    },
+    {
+      "Name": "Concurrent last-ticket claims have exactly one winner",
+      "Passed": true
+    },
+    {
+      "Name": "Concurrent booking leaves zero tickets",
+      "Passed": true
+    },
+    {
+      "Name": "Admin can view all reservations",
+      "Passed": true
+    },
+    {
+      "Name": "New reservation has Pending status",
+      "Passed": true
+    },
+    {
+      "Name": "Member token cannot approve a reservation",
+      "Passed": true
+    },
+    {
+      "Name": "Member token cannot reject a reservation",
+      "Passed": true
+    },
+    {
+      "Name": "Overlap rejection is shown in the MVC page",
+      "Passed": true
+    },
+    {
+      "Name": "Rejected overlap does not consume tickets",
+      "Passed": true
+    },
+    {
+      "Name": "Admin deletion preserves an event with an active booking",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC approval persists Approved status",
+      "Passed": true
+    },
+    {
+      "Name": "Approval keeps the ticket held",
+      "Passed": true
+    },
+    {
+      "Name": "MVC blocks cancellation by another user",
+      "Passed": true
+    },
+    {
+      "Name": "Owner MVC cancellation persists Cancelled status",
+      "Passed": true
+    },
+    {
+      "Name": "Cancellation returns the held ticket",
+      "Passed": true
+    },
+    {
+      "Name": "Repeated cancellation does not release a second ticket",
+      "Passed": true
+    },
+    {
+      "Name": "Cancelled booking no longer blocks an overlapping event",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC rejection persists Rejected status",
+      "Passed": true
+    },
+    {
+      "Name": "Rejection restores ticket availability",
+      "Passed": true
+    },
+    {
+      "Name": "MVC enforces the cancellation notice rule",
+      "Passed": true
+    },
+    {
+      "Name": "Denied late cancellation leaves the ticket held",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC deletes verification event 24 and its inactive history",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC deletes verification event 25 and its inactive history",
+      "Passed": true
+    },
+    {
+      "Name": "Admin MVC deletes verification event 26 and its inactive history",
+      "Passed": true
+    },
+    {
+      "Name": "Pre-existing events remain after verification",
+      "Passed": true
+    }
+  ],
+  "cleanedUp": true,
+  "verificationEventIds": [
+    24,
+    25,
+    26
+  ],
+  "note": "Creates three unique verification events, checks their booking lifecycle, then deletes only those events and their inactive reservation history. If verification fails, review verificationEventIds before cleanup."
+}

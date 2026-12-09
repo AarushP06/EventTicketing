@@ -1,0 +1,18 @@
+{
+  "projects": [
+    {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "total": 51,
+      "passed": 51,
+      "failed": 0,
+      "notExecuted": 0
+    }
+  ],
+  "passed": 57,
+  "failed": 0
+}

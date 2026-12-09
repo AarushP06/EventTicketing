@@ -1,7 +1,7 @@
 # EventTicketing: DevOps and Deployment
 
 **Noah Bouffard - 2431848**  
-**420-U54-LA | 7 December 2026**
+**420-U54-LA | 8 December 2026**
 
 This is my deployment and operations contribution for the team report. It documents the current release and the checks performed on it. The team still needs to combine it with the frontend, backend, and data-model sections for the final report.
 
@@ -9,7 +9,7 @@ This is my deployment and operations contribution for the team report. It docume
 
 EventTicketing runs as two Linux containers on Azure App Service. The MVC application handles the website and sign-in. It calls the WebAPI for event and reservation operations. The API stores those records in Azure SQL. The current MVC application also connects to SQL for Identity; this is a known issue against the rubric's strict requirement that MVC contain no database access.
 
-The deployed release is `noah-20261207-1`. Both applications use .NET 10. The resource names follow the team proposal rather than introducing a different naming scheme.
+The deployed release is `noah-20261208-fec2a8c`, based on the team's merged `fec2a8c` commit. It includes Aarush's new booking lifecycle, filters, calendar, and expanded seed data. Both applications use .NET 10, and the resource names follow the team proposal.
 
 | Resource | Name and location |
 |---|---|
@@ -28,7 +28,7 @@ The initial Canada Central hosting validation failed because this subscription h
 **Public website:** https://u54-2330241-mvc.azurewebsites.net  
 **Public API:** https://u54-2330241-api.azurewebsites.net/api/events
 
-![Deployed website with its public URL](evidence/deployed-app.png)
+![Deployed website with its public URL](evidence/2026-12-08/deployed-app.png)
 
 *Figure 1. The deployed MVC website reading events through the API. Full-size evidence images are included separately.*
 
@@ -54,11 +54,11 @@ The demo emails are `admin@eventticketing.test` and `member@eventticketing.test`
 
 ### Matching the Azure release
 
-The same tagged API and MVC images were run locally with Compose, using local connection settings. The verification completed with 16 of 16 checks passing. This checks the released binaries rather than relying only on a separate development build.
+The same tagged API and MVC images were run locally with Compose, using local connection settings. All 41 deployment checks passed. This verifies the released binaries as well as the new migration against SQL Server.
 
 ```powershell
 $env:IMAGE_PREFIX = 'u542330241acr.azurecr.io/eventticketing'
-$env:IMAGE_TAG = 'noah-20261207-1'
+$env:IMAGE_TAG = 'noah-20261208-fec2a8c'
 docker compose up -d --no-build
 pwsh ./scripts/Test-Deployment.ps1
 Remove-Item Env:IMAGE_PREFIX,Env:IMAGE_TAG
@@ -86,9 +86,9 @@ Each application has a managed identity with `AcrPull` on the registry and `Key 
 
 The SQL firewall permits the App Services' reported outbound addresses and the deployment client's current address. It does not enable the broad exception for every Azure service. The lab currently uses a shared SQL administrator connection for both contexts; separate restricted database accounts would be a sensible follow-up.
 
-Both migrations were verified in Azure SQL: `20261205035543_InitialIdentity` and `20261207051754_InitialEvents`. Before the cloud smoke test, the database contained nine seeded events and two Identity users. The test then added two clearly labelled events and one reservation.
+The release adds `20261209022704_ReservationStatus` alongside the existing Identity and Events migrations. It adds a status column with `Pending` as the default for existing reservations. The seed initializer adds missing samples to an existing database. The pre-deployment check recorded 11 events and one reservation; those existing records were preserved. The sample set now contains 21 named events and eight illustrative reservations, alongside the existing verification records and two demo logins.
 
-![Running Linux container in Azure App Service](evidence/app-service.png)
+![Running Linux container in Azure App Service](evidence/2026-12-08/app-service.png)
 
 *Figure 2. MVC App Service showing the running release image, B1 plan, and healthy runtime.*
 
@@ -98,24 +98,25 @@ Both migrations were verified in Azure SQL: `20261205035543_InitialIdentity` and
 
 Both applications send telemetry to the shared Application Insights resource through `Azure.Monitor.OpenTelemetry.AspNetCore` 1.6.0. Telemetry is enabled when the host supplies its connection string. The cloud role names distinguish MVC from the API [5].
 
-Structured API logs record `EventCreated`, `EventUpdated`, `ReservationCreated`, and `ReservationRejected`. The messages use event IDs, reservation IDs, quantities, and error codes. Passwords, JWTs, and member emails are not included in these added operation messages.
+Structured API logs record event creation, edits, deletion, reservation creation, approval, cancellation, rejection, and booking failures. The messages use record IDs, quantities, statuses, and error codes. Passwords, JWTs, and member emails are not included in these operation messages.
 
-The portal query below showed real creation, edit, booking, and sold-out rejection logs from the cloud verification run:
+The portal query below identifies the operations produced by the cloud verification run:
 
 ```kusto
 traces
 | where timestamp > ago(2h)
 | where message has_any ("ReservationCreated", "ReservationRejected",
-    "EventCreated", "EventUpdated")
+    "ReservationApproved", "ReservationCancelled", "ReservationStatusChanged",
+    "EventCreated", "EventUpdated", "EventDeleted")
 | project timestamp, cloud_RoleName, message
 | order by timestamp desc
 ```
 
-![Application Insights operation logs](evidence/application-insights.png)
+![Application Insights operation logs](evidence/2026-12-08/application-insights.png)
 
-*Figure 3. Actual API operation logs from the deployed application, including the rejected competing ticket request.*
+*Figure 3. Actual API operation logs from verification of the refreshed deployment.*
 
-A separate request query confirmed telemetry from both roles and recorded HTTP failures as well as successful requests. The negative checks deliberately produce 401, 403, 404, and 409 responses. Earlier 500/503 and cancelled-request records also appeared during deployment; those records should not be presented as proof that every request succeeded. The later complete smoke run passed. The first automated cloud attempt timed out before completing any checks, so it was diagnosed and rerun rather than counted as a pass.
+A separate request query distinguishes MVC and API traffic and shows successful and failed requests. The negative checks deliberately produce 401, 403, 404, and 409 responses. A 409 from a conflicting request is expected behaviour. During this refresh, an intermediate startup logged an SQL connection reset and the first cloud check timed out on MVC health. The later full run passed 41/41. Failed-attempt evidence is kept separately.
 
 For a startup failure, check image retrieval, Key Vault reference resolution, the configured port, and SQL firewall rules first. Container logs and `/health` help separate a hosting problem from a page error. No automated alert rules were added. Logs use a 30-day workspace retention setting and a small daily ingestion cap, so monitoring still needs to be checked during the demo.
 
@@ -123,19 +124,19 @@ For a startup failure, check image retrieval, Key Vault reference resolution, th
 
 ## 5. Verification results
 
-The existing xUnit suite was retained. It tests the API using temporary SQLite databases. A separate deployment helper checks the running MVC, API, and SQL Server together. These are different checks: the deployment helper is not an additional xUnit test suite and does not replace the required rule unit tests.
+Both xUnit projects pass: 51 API/service tests and six frontend tests. API/service tests use SQLite, with a fixed clock for the rule tests. The deployment helper separately verifies the real MVC/API/SQL Server path.
 
-| Verification | Result on 7 December 2026 |
+| Verification | Result on 8 December 2026 |
 |---|---|
-| Existing API xUnit tests, Release | 34 passed, 0 failed, 0 skipped |
-| Local release images with SQL Server | 16 of 16 deployment checks passed |
-| Azure MVC, API, and Azure SQL | 16 of 16 deployment checks passed |
-| Azure database | Both migrations and seeded data verified |
+| API/service and frontend xUnit tests, Release | 57 passed, 0 failed, 0 skipped |
+| Local release images with SQL Server | 41 of 41 deployment checks passed |
+| Azure MVC, API, and Azure SQL | 41 of 41 deployment checks passed |
+| Azure database | All three migrations and retained existing data verified |
 | Application Insights | Both roles and API operation logs observed |
 
 The deployment helper signs in through the real MVC Identity pages and uses their antiforgery tokens and cookies. It checks that MVC operations reach the real API, that admin create/edit changes persist, and that a member cannot use an admin route. Direct API calls also check anonymous 401 and member 403 responses.
 
-For concurrency, two signed-in users request the final ticket at the same time. The check requires exactly one winner and zero tickets remaining. A second overlapping event is then requested by the winner. The page must show the rejection, and the second event must retain its ticket count. These checks verify the existing ticketing rules; they do not establish the missing approval-based resource booking lifecycle.
+Two users request the last ticket simultaneously; exactly one must win. The helper then checks status transitions, owner-only cancellation, restored inventory, and the 24-hour notice rule. It also verifies filters, calendar views, and deletion safeguards.
 
 Run the existing tests with:
 
@@ -153,11 +154,11 @@ pwsh ./scripts/Test-Deployment.ps1 `
   -ResultsFile artifacts/smoke/azure.json
 ```
 
-The helper reads credentials privately from Key Vault and clears its temporary environment values. Each successful run leaves two labelled verification events and one booking, because cancellation and deletion are not implemented. Raw output and JSON results are saved under `docs/evidence` for this release; future runs go under ignored `artifacts`.
+The helper reads credentials privately from Key Vault and clears its temporary environment values. Each successful run removes its three unique test events and their inactive reservation history. It also checks that pre-existing events remain. Current output and JSON results are under `docs/evidence/2026-12-08`; future runs go under ignored `artifacts`.
 
-These results do not claim coverage for cancellation, approval/rejection, a calendar, or missing filters. Those features need their own implementation and tests before the team can claim the full specification is met.
+These results verify the team's current implementation. They do not resolve the remaining rubric differences around Identity database access, availability filtering, conflict interpretation, and the public event calendar.
 
-![Saved deployment and xUnit output displayed in the browser](evidence/test-results.png)
+![Saved deployment and xUnit output displayed in the browser](evidence/2026-12-08/test-results.png)
 
 *Figure 4. Screenshot of the saved command output. The text and JSON source files accompany it; this is not a screenshot of a live terminal.*
 
@@ -165,15 +166,15 @@ These results do not claim coverage for cancellation, approval/rejection, a cale
 
 ## 6. Contribution and team handoff
 
-My assigned work covers the two Docker images, Compose setup, Azure deployment, Key Vault integration, monitoring, deployment checks, and operations documentation. The frontend, API business rules, and existing 34 xUnit tests came from the team. Application changes in this branch support hosting and monitoring; they do not add the teammates' missing business features.
+My assigned work covers Docker, Compose, Azure deployment, Key Vault integration, monitoring, deployment checks, and operations documentation. The frontend, API business rules, migrations, and xUnit tests came from the team. For this refresh, I deployed the merged application changes and expanded verification to cover the new features.
 
-The branch is `noah/devops-azure` in the shared repository. The commits use my configured Git author name, Noah Bouffard. The base repository contained five commits. This contribution adds a small number of meaningful commits; it does not make the team's required 20-commit history complete or establish that `main` is protected.
+The refresh branch is `noah/azure-refresh-20261208`. My earlier DevOps PR #2 and Aarush's feature PR #3 are merged into `main`. The commits use my configured Git author name, Noah Bouffard. GitHub confirms that main is unprotected; Noah has push access but no administration rights. The owner must configure protection, and the team still needs to meet the meaningful-history requirement.
 
 ### Remaining work for the team
 
-The team needs to finish name/date filtering, owner cancellation and its notice rule, booking status, admin deletion, approval/rejection, a calendar, and at least 20 repeatable seed resources. The strict no-DbContext-in-MVC requirement and the event-ticketing interpretation of approved resource conflicts also need to be resolved. Focused conflict and cancellation unit tests remain a backend task. `docs/team-handoff.md` maps these gaps to the final specification.
+Most previously missing application features are now present. Remaining rubric questions include MVC's Identity DbContext, start-date filtering versus availability-date filtering, attendee conflict rules versus resource conflicts, and the public event calendar versus a protected administrator booking calendar. Sample reservation member IDs are illustrative rather than extra Identity login accounts. `docs/team-handoff.md` records these differences.
 
-After those features are merged, rebuild with a new release tag, redeploy, rerun the checks, and refresh the evidence. The current screenshots describe this release only. Historical commits contain development-only sample credentials; those were removed from current settings, and production uses fresh generated values. Shared Git history was preserved, so the report must not claim that history never contained credentials.
+After any further changes, rebuild with a new tag, redeploy, rerun checks, and refresh evidence. Historical development sample credentials remain in earlier commits; current settings use generated secrets. Shared history was preserved. This release reuses the existing vault credentials instead of silently changing the demo passwords.
 
 ### Final report coordination
 

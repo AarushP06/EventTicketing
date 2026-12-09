@@ -1,0 +1,12 @@
+{
+  "imageTag": "noah-20261208-fec2a8c",
+  "applicationSourceCommit": "fec2a8c72f36c019ed8c49adcec4251358b03d34",
+  "deployedAtUtc": "2026-12-09T03:56:12.2881514Z",
+  "images": {
+    "api": "sha256:09d14a81aaec94d0f1a0f3f966ea6cb200f7c33808f4ff8e7414457e5fc87436",
+    "web": "sha256:e5cf43fb767c85369950b4f668de6f2a5fe434eda94403e8d3118625b348dcda"
+  },
+  "localMatchesRegistry": true,
+  "webUrl": "https://u54-2330241-mvc.azurewebsites.net",
+  "apiUrl": "https://u54-2330241-api.azurewebsites.net"
+}
